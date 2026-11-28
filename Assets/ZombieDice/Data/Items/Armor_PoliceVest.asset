@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a9b18a6b8fd37743b9a68a53f996558, type: 3}
+  m_Name: Armor_PoliceVest
+  m_EditorClassIdentifier: Assembly-CSharp::ZombieDice.ItemData
+  displayName: "\uACBD\uCC30 \uBCF4\uD638\uAD6C"
+  description: "\uACBD\uCC30\uC6A9 \uBC29\uAC80/\uBC29\uD0C4 \uC870\uB07C"
+  category: 3
+  worldColor: {r: 0.15, g: 0.15, b: 0.3, a: 1}
+  scoreValue: 8
+  weight: 3.5
+  volume: 3
+  hungerRestore: 0
+  staminaRestore: 0
+  medicalType: 0
+  healAmount: 0
+  armorSlot: 1
+  damageReduction: 0.35
+  biteProtection: 0.6
+  ammoType: 0
+  bagCapacity: 0
+  toolType: 0

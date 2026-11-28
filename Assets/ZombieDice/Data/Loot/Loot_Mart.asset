@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4135ff8a264127e45a059afa97aea037, type: 3}
+  m_Name: Loot_Mart
+  m_EditorClassIdentifier: Assembly-CSharp::ZombieDice.LootTable
+  entries:
+  - item: {fileID: 11400000, guid: 4497a9e26c34c894f81b47485bab6a84, type: 2}
+    minCount: 1
+    maxCount: 3
+    chance: 0.9
+  - item: {fileID: 11400000, guid: 0b1cf9f4d9ab45742ab636c87118ba34, type: 2}
+    minCount: 1
+    maxCount: 3
+    chance: 0.8
+  - item: {fileID: 11400000, guid: 5b439de7818b46e4780d8d40324eb976, type: 2}
+    minCount: 1
+    maxCount: 2
+    chance: 0.7
+  - item: {fileID: 11400000, guid: 07cc0d4e9b3e42745813e611a484f70f, type: 2}
+    minCount: 1
+    maxCount: 2
+    chance: 0.6
+  - item: {fileID: 11400000, guid: 4cba0f78c8692084ab891937d1dee22c, type: 2}
+    minCount: 1
+    maxCount: 1
+    chance: 0.3
+  - item: {fileID: 11400000, guid: 66446119ac1d6e446900ccad927d5e89, type: 2}
+    minCount: 1
+    maxCount: 1
+    chance: 0.3
+  - item: {fileID: 11400000, guid: fcfb2113aca617b41829bea2aa76202e, type: 2}
+    minCount: 1
+    maxCount: 2
+    chance: 0.4

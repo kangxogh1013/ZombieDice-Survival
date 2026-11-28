@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b949acf2d2e741b4b968288d1147f945, type: 3}
+  m_Name: Zombie_Police
+  m_EditorClassIdentifier: Assembly-CSharp::ZombieDice.EnemyData
+  displayName: "\uACBD\uCC30 \uC880\uBE44"
+  kind: 0
+  behavior: 0
+  color: {r: 0.25, g: 0.3, b: 0.45, a: 1}
+  bodyScale: 1.05
+  startsHostile: 1
+  triggersFearOnSight: 0
+  maxHealth: 60
+  headshotOnly: 1
+  headDamageMultiplier: 1
+  helmetHits: 1
+  armoredBody: 1
+  canBeKnockedDown: 1
+  knockdownDuration: 3
+  fightsZombies: 1
+  xpReward: 50
+  walkSpeed: 1.2
+  chaseSpeed: 3
+  sightRange: 14
+  sightAngle: 120
+  hearingMultiplier: 1
+  attackDamage: 15
+  attackRange: 1.7
+  attackCooldown: 1.4
+  attackWindup: 0.45
+  biteChance: 0.2
+  leapMinDistance: 4
+  leapMaxDistance: 10
+  leapCooldown: 5
+  leapDuration: 0.7
+  leapHeight: 3
+  shootRange: 25
+  shootAccuracy: 0.6
+  preferredDistance: 10
+  shotNoiseRadius: 45
+  minThreatLevel: 99
+  spawnWeight: 0
+  dropTable: {fileID: 0}

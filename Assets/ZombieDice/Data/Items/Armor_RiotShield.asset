@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a9b18a6b8fd37743b9a68a53f996558, type: 3}
+  m_Name: Armor_RiotShield
+  m_EditorClassIdentifier: Assembly-CSharp::ZombieDice.ItemData
+  displayName: "\uC9C4\uC555 \uBC29\uD328"
+  description: "\uACBD\uCC30 \uC9C4\uC555\uC6A9 \uBC29\uD328"
+  category: 3
+  worldColor: {r: 0.6, g: 0.7, b: 0.8, a: 1}
+  scoreValue: 6
+  weight: 4
+  volume: 4
+  hungerRestore: 0
+  staminaRestore: 0
+  medicalType: 0
+  healAmount: 0
+  armorSlot: 2
+  damageReduction: 0.2
+  biteProtection: 0.3
+  ammoType: 0
+  bagCapacity: 0
+  toolType: 0

@@ -53,7 +53,9 @@ namespace ZombieDice.EditorTools
                 if (koreanFont == null &&
                     !EditorUtility.DisplayDialog("폰트 없음", "한글 TMP 폰트가 지정되지 않았습니다. 한글이 네모로 보입니다. 계속할까요?", "계속", "취소"))
                     return;
-                BuildScene();
+                // 씬 교체를 OnGUI 도중에 하면 "EndLayoutGroup" 에러가 나므로 다음 에디터 프레임에 실행
+                EditorApplication.delayCall += BuildScene;
+                GUIUtility.ExitGUI();
             }
         }
 

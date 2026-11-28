@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b949acf2d2e741b4b968288d1147f945, type: 3}
+  m_Name: Human_Raider
+  m_EditorClassIdentifier: Assembly-CSharp::ZombieDice.EnemyData
+  displayName: "\uC57D\uD0C8\uC790"
+  kind: 1
+  behavior: 2
+  color: {r: 0.6, g: 0.2, b: 0.2, a: 1}
+  bodyScale: 1
+  startsHostile: 1
+  triggersFearOnSight: 0
+  maxHealth: 100
+  headshotOnly: 0
+  headDamageMultiplier: 2
+  helmetHits: 0
+  armoredBody: 0
+  canBeKnockedDown: 0
+  knockdownDuration: 3
+  fightsZombies: 1
+  xpReward: 30
+  walkSpeed: 1.5
+  chaseSpeed: 3.5
+  sightRange: 25
+  sightAngle: 120
+  hearingMultiplier: 0.8
+  attackDamage: 12
+  attackRange: 2
+  attackCooldown: 1.1
+  attackWindup: 0.45
+  biteChance: 0
+  leapMinDistance: 4
+  leapMaxDistance: 10
+  leapCooldown: 5
+  leapDuration: 0.7
+  leapHeight: 3
+  shootRange: 25
+  shootAccuracy: 0.55
+  preferredDistance: 10
+  shotNoiseRadius: 45
+  minThreatLevel: 99
+  spawnWeight: 0
+  dropTable: {fileID: 11400000, guid: ffe2ec69089bb7444b7d89a86349c2d5, type: 2}

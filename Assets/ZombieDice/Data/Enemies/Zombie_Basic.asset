@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b949acf2d2e741b4b968288d1147f945, type: 3}
+  m_Name: Zombie_Basic
+  m_EditorClassIdentifier: Assembly-CSharp::ZombieDice.EnemyData
+  displayName: "\uAE30\uBCF8 \uC880\uBE44"
+  kind: 0
+  behavior: 0
+  color: {r: 0.45, g: 0.55, b: 0.4, a: 1}
+  bodyScale: 1
+  startsHostile: 1
+  triggersFearOnSight: 0
+  maxHealth: 40
+  headshotOnly: 1
+  headDamageMultiplier: 1
+  helmetHits: 0
+  armoredBody: 0
+  canBeKnockedDown: 1
+  knockdownDuration: 3
+  fightsZombies: 1
+  xpReward: 10
+  walkSpeed: 1.2
+  chaseSpeed: 2.8
+  sightRange: 14
+  sightAngle: 120
+  hearingMultiplier: 1
+  attackDamage: 10
+  attackRange: 1.6
+  attackCooldown: 1.6
+  attackWindup: 0.45
+  biteChance: 0.25
+  leapMinDistance: 4
+  leapMaxDistance: 10
+  leapCooldown: 5
+  leapDuration: 0.7
+  leapHeight: 3
+  shootRange: 25
+  shootAccuracy: 0.6
+  preferredDistance: 10
+  shotNoiseRadius: 45
+  minThreatLevel: 0
+  spawnWeight: 10
+  dropTable: {fileID: 0}

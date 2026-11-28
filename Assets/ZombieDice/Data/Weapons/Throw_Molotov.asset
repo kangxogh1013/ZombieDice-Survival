@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7aa14368075fc82478e2ff0410079fc8, type: 3}
+  m_Name: Throw_Molotov
+  m_EditorClassIdentifier: Assembly-CSharp::ZombieDice.WeaponData
+  displayName: "\uD654\uC5FC\uBCD1"
+  description: "\uAE68\uC9C0\uBA74 6\uCD08\uAC04 \uBD88\uAE38. \uBD88\uC740 \uC880\uBE44\uB3C4
+    \uD0DC\uC6B4\uB2E4"
+  category: 2
+  worldColor: {r: 0.9, g: 0.5, b: 0.1, a: 1}
+  scoreValue: 3
+  weight: 0.5
+  volume: 0.6
+  hungerRestore: 0
+  staminaRestore: 0
+  medicalType: 0
+  healAmount: 0
+  armorSlot: 0
+  damageReduction: 0
+  biteProtection: 0
+  ammoType: 0
+  bagCapacity: 0
+  toolType: 0
+  weaponType: 2
+  damage: 0
+  range: 1
+  cooldown: 1
+  noiseRadius: 0
+  staminaCost: 2
+  useSound: {fileID: 0}
+  attackStyle: 2
+  isSharp: 0
+  doorBreakPower: 0
+  canPry: 0
+  doorNoiseBonus: 0
+  usesAmmo: 0
+  magazineSize: 6
+  reloadStyle: 0
+  reloadTime: 1.6
+  spreadAngle: 1.5
+  pelletCount: 1
+  isAutomatic: 0
+  projectilePrefab: {fileID: 8671277682829354215, guid: 63ab56db19ce9d54383d81365130308d, type: 3}
+  throwForce: 13

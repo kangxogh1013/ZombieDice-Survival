@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4135ff8a264127e45a059afa97aea037, type: 3}
+  m_Name: Loot_Home
+  m_EditorClassIdentifier: Assembly-CSharp::ZombieDice.LootTable
+  entries:
+  - item: {fileID: 11400000, guid: 4497a9e26c34c894f81b47485bab6a84, type: 2}
+    minCount: 1
+    maxCount: 2
+    chance: 0.6
+  - item: {fileID: 11400000, guid: 5b439de7818b46e4780d8d40324eb976, type: 2}
+    minCount: 1
+    maxCount: 1
+    chance: 0.4
+  - item: {fileID: 11400000, guid: 0b1cf9f4d9ab45742ab636c87118ba34, type: 2}
+    minCount: 1
+    maxCount: 1
+    chance: 0.4
+  - item: {fileID: 11400000, guid: 37149edcb4c9ac34d92301c427d9e02e, type: 2}
+    minCount: 1
+    maxCount: 2
+    chance: 0.4
+  - item: {fileID: 11400000, guid: 3c1e81e535e7cf648bf7c85a00bfc247, type: 2}
+    minCount: 1
+    maxCount: 1
+    chance: 0.3
+  - item: {fileID: 11400000, guid: 6a0622a268bdcd84986d74c76d66d0cf, type: 2}
+    minCount: 1
+    maxCount: 1
+    chance: 0.3
+  - item: {fileID: 11400000, guid: 66446119ac1d6e446900ccad927d5e89, type: 2}
+    minCount: 1
+    maxCount: 1
+    chance: 0.25
+  - item: {fileID: 11400000, guid: f66d396e3df9a434aa2373fc17fe9344, type: 2}
+    minCount: 1
+    maxCount: 2
+    chance: 0.3
+  - item: {fileID: 11400000, guid: fcfb2113aca617b41829bea2aa76202e, type: 2}
+    minCount: 1
+    maxCount: 1
+    chance: 0.3
+  - item: {fileID: 11400000, guid: 84f554a739ced984ba86e05e46e89cf5, type: 2}
+    minCount: 1
+    maxCount: 1
+    chance: 0.1
+  - item: {fileID: 11400000, guid: b2679d51f96a6a34c9cf782833810517, type: 2}
+    minCount: 1
+    maxCount: 1
+    chance: 0.08
