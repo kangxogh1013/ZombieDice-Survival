@@ -198,6 +198,8 @@ namespace ZombieDice.EditorTools
         {
             var t = canvasGO.transform;
             var center = new Vector2(0.5f, 0.5f);
+            // 마우스 클릭 판정 (없으면 버튼이 눌리지 않는다)
+            if (canvasGO.GetComponent<GraphicRaycaster>() == null) canvasGO.AddComponent<GraphicRaycaster>();
 
             #region 피격 / 감염 화면 (HUD 글자보다 아래)
 

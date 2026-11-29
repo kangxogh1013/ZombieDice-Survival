@@ -49,7 +49,7 @@ namespace ZombieDice
                 IsDone = true; // 불러오기: 저장된 스탯을 쓰므로 생략
                 yield break;
             }
-            while (titleMenu != null && !titleMenu.Started) yield return null;
+            while (titleMenu != null && titleMenu.isActiveAndEnabled && !titleMenu.Started) yield return null;
 
             savedTimeScale = Time.timeScale;
             Time.timeScale = 0f; // 캐릭터 생성 동안 시간 정지
