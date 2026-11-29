@@ -16,6 +16,8 @@ MonoBehaviour:
   description: "\uBE44\uC0C1 \uC2DD\uB7C9. \uBC30\uACE0\uD514 \uD68C\uBCF5"
   category: 0
   worldColor: {r: 1, g: 0.75, b: 0.3, a: 1}
+  icon: {fileID: 21300000, guid: f30b55e3611e76141ab91b2bf38f69d2, type: 3}
+  worldModel: {fileID: 0}
   scoreValue: 2
   weight: 0.15
   volume: 0.5

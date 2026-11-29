@@ -159,6 +159,7 @@ MonoBehaviour:
   detonateOnImpact: 1
   fuseTime: 2.5
   noiseRadius: 18
+  impactSound: 33
   radius: 6
   damage: 200
   playerDamageMultiplier: 0.4

@@ -26,6 +26,10 @@ namespace ZombieDice
         [SerializeField] private TMP_Text messageText;    // 우상단: 메시지 로그
         [SerializeField] private TMP_Text subtitleText;   // 하단 중앙: 자막
 
+        [Header("표시 방식")]
+        [Tooltip("HUDBars 를 쓰면 끈다 (체력/스태미나/배고픔/경험치 글자 생략)")]
+        [SerializeField] private bool showBarsAsText = true;
+
         [Header("시야 연출")]
         [SerializeField] private Image vignette;
         [SerializeField, Range(0f, 1f)] private float fearVignetteAlpha = 0.75f;
@@ -100,9 +104,12 @@ namespace ZombieDice
             var inv = player.Inventory;
 
             sb.Clear();
-            sb.Append("체력 ").Append(Mathf.CeilToInt(s.Health)).Append(" / ").Append(Mathf.CeilToInt(s.MaxHealth)).Append('\n');
-            sb.Append("스태미나 ").Append(Mathf.FloorToInt(s.Stamina)).Append('\n');
-            sb.Append("배고픔 ").Append(Mathf.FloorToInt(s.Hunger)).Append('\n');
+            if (showBarsAsText)
+            {
+                sb.Append("체력 ").Append(Mathf.CeilToInt(s.Health)).Append(" / ").Append(Mathf.CeilToInt(s.MaxHealth)).Append('\n');
+                sb.Append("스태미나 ").Append(Mathf.FloorToInt(s.Stamina)).Append('\n');
+                sb.Append("배고픔 ").Append(Mathf.FloorToInt(s.Hunger)).Append('\n');
+            }
             sb.Append("무게 ").Append(inv.CurrentWeight.ToString("0.0")).Append(" / ").Append(inv.MaxWeight.ToString("0")).Append(" kg");
             if (inv.IsOverloaded) sb.Append("  <color=#FF9A3C>(과적: 느려짐)</color>");
             sb.Append('\n');
@@ -110,9 +117,12 @@ namespace ZombieDice
 
             // 레벨 / 스탯
             var pr = player.Progression;
-            sb.Append("Lv.").Append(pr.Level).Append("  경험치 ").Append(pr.Xp).Append(" / ").Append(pr.XpToNext);
-            if (pr.UnspentPoints > 0) sb.Append("  <color=#FFD966>포인트 ").Append(pr.UnspentPoints).Append(" [P]</color>");
-            sb.Append('\n');
+            if (showBarsAsText)
+            {
+                sb.Append("Lv.").Append(pr.Level).Append("  경험치 ").Append(pr.Xp).Append(" / ").Append(pr.XpToNext);
+                if (pr.UnspentPoints > 0) sb.Append("  <color=#FFD966>포인트 ").Append(pr.UnspentPoints).Append(" [P]</color>");
+                sb.Append('\n');
+            }
             sb.Append("<size=80%>힘 ").Append(pr.Get(StatType.Strength))
               .Append("  지구 ").Append(pr.Get(StatType.Endurance))
               .Append("  민첩 ").Append(pr.Get(StatType.Agility))
@@ -177,7 +187,7 @@ namespace ZombieDice
                 else if (w.WeaponType == WeaponType.Throwable)
                     sb.Append(" x").Append(inv.Count(w));
             }
-            sb.Append("\n<size=70%>[1-4] 무기  [R] 재장전  [C] 웅크리기  [F] 손전등\n[M] 지도  [J] 수첩  [B] 제작  [P] 스탯</size>");
+            sb.Append("\n<size=70%>[1-4] 무기  [R] 재장전  [C] 웅크리기  [F] 손전등\n[M] 지도  [J] 수첩  [B] 제작  [P] 스탯  [Esc] 메뉴</size>");
             weaponText.SetText(sb);
         }
 

@@ -16,6 +16,8 @@ MonoBehaviour:
   description: "\uC6A9\uB7C9 +24"
   category: 6
   worldColor: {r: 0.2, g: 0.45, b: 0.3, a: 1}
+  icon: {fileID: 21300000, guid: 288a4e62ae8445d40987c1fd50a5a9cd, type: 3}
+  worldModel: {fileID: 0}
   scoreValue: 3
   weight: 0.8
   volume: 2

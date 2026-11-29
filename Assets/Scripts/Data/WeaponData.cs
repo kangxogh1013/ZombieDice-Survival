@@ -4,6 +4,9 @@ namespace ZombieDice
 {
     public enum WeaponType { Melee, Gun, Throwable }
 
+    // 1인칭 무기 모델 형태 (절차적 모델 생성용)
+    public enum WeaponModel { Auto, Knife, Hammer, Rod, Crowbar, Sledgehammer, Baton, Machete, Revolver, Shotgun, Rifle, Smg, Grenade, Molotov, Bottle, Can }
+
     // 근접 공격 동작. 동작마다 연출과 효과가 다르다
     public enum AttackStyle
     {
@@ -40,6 +43,18 @@ namespace ZombieDice
         [SerializeField, Min(0f)] private float staminaCost = 5f;
         [SerializeField] private AudioClip useSound;
 
+        [Header("연출")]
+        [Tooltip("1인칭 절차적 모델 형태 (Auto = 무기 종류로 추정)")]
+        [SerializeField] private WeaponModel model = WeaponModel.Auto;
+        [Tooltip("1인칭 무기 모델 교체 슬롯 (에셋 스토어 무기). 'Muzzle' 이름의 자식이 있으면 총구 위치로 사용")]
+        [SerializeField] private GameObject viewModelPrefab;
+        [Tooltip("교체 모델 위치/회전/크기 보정")]
+        [SerializeField] private Vector3 viewModelOffset;
+        [SerializeField] private Vector3 viewModelEuler;
+        [SerializeField, Range(0.01f, 5f)] private float viewModelScale = 1f;
+        [Tooltip("사격 반동 (화면이 위로 튀는 각도)")]
+        [SerializeField, Range(0f, 10f)] private float recoilKick = 2f;
+
         [Header("근접 전용")]
         [SerializeField] private AttackStyle attackStyle = AttackStyle.Swing;
         [Tooltip("날붙이 여부 (물린 부위 절단 가능)")]
@@ -74,6 +89,12 @@ namespace ZombieDice
         public float NoiseRadius => noiseRadius;
         public float StaminaCost => staminaCost;
         public AudioClip UseSound => useSound;
+        public WeaponModel Model => model;
+        public GameObject ViewModelPrefab => viewModelPrefab;
+        public Vector3 ViewModelOffset => viewModelOffset;
+        public Vector3 ViewModelEuler => viewModelEuler;
+        public float ViewModelScale => viewModelScale;
+        public float RecoilKick => recoilKick;
         public AttackStyle AttackStyle => attackStyle;
         public bool IsSharp => isSharp;
         public int DoorBreakPower => doorBreakPower;

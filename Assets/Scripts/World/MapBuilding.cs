@@ -7,7 +7,7 @@ namespace ZombieDice
     /// 지도에 표시되는 건물. 처음엔 회색 블록 "?" 로, 플레이어가 근처를 지나가면 이름과 색이 공개된다.
     /// 건물 루트(벽들의 부모)에 붙인다.
     /// </summary>
-    public class MapBuilding : MonoBehaviour
+    public class MapBuilding : MonoBehaviour, ISaveable
     {
         public static readonly List<MapBuilding> All = new List<MapBuilding>();
 
@@ -42,5 +42,20 @@ namespace ZombieDice
             Gizmos.color = new Color(revealedColor.r, revealedColor.g, revealedColor.b, 0.5f);
             Gizmos.DrawWireCube(transform.position + Vector3.up * 3.2f, new Vector3(size.x, 0.1f, size.y));
         }
+
+        #region 저장
+
+        [System.Serializable]
+        private class State { public bool value; }
+
+        public string SaveKey => SaveId.KeyFor(this);
+        public string CaptureState() => JsonUtility.ToJson(new State { value = Revealed });
+
+        public void RestoreState(string json)
+        {
+            Revealed = JsonUtility.FromJson<State>(json).value;
+        }
+
+        #endregion
     }
 }

@@ -19,6 +19,14 @@ MonoBehaviour:
   bodyScale: 1.05
   startsHostile: 1
   triggersFearOnSight: 0
+  skinColor: {r: 0.62, g: 0.7, b: 0.58, a: 1}
+  shirtColor: {r: 0.45, g: 0.4, b: 0.3, a: 1}
+  pantsColor: {r: 0.25, g: 0.25, b: 0.25, a: 1}
+  girth: 1.05
+  hunch: 0.5
+  heldProp: 1
+  modelPrefab: {fileID: 0}
+  modelScale: 1
   maxHealth: 60
   headshotOnly: 1
   headDamageMultiplier: 1

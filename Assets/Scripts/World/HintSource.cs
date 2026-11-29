@@ -9,7 +9,7 @@ namespace ZombieDice
     /// - vaccineHintId: 백신 연구소 단서 (2개 이상 모으면 추정 구역 표시)
     /// - revealMarkers: 지도에 공개할 마커 (예: 무전기 -> 대피소 위치)
     /// </summary>
-    public class HintSource : MonoBehaviour, IInteractable
+    public class HintSource : MonoBehaviour, IInteractable, ISaveable
     {
         [SerializeField] private string sourceName = "라디오";
         [SerializeField] private string actionVerb = "듣기";
@@ -52,10 +52,23 @@ namespace ZombieDice
 
         private IEnumerator SubtitleRoutine()
         {
+            if (sourceName.Contains("라디오") || sourceName.Contains("무전기")) Fx.Play(SoundId.RadioStatic, transform.position, 0.8f);
+            else Fx.Play(SoundId.Pickup, transform.position, 0.6f);
             GameEvents.RaiseSubtitle($"[{sourceName}] {content}");
             yield return new WaitForSeconds(subtitleDuration);
             GameEvents.RaiseSubtitle(null);
             subtitleRoutine = null;
         }
+
+        #region 저장
+
+        [System.Serializable]
+        private class State { public bool used; }
+
+        public string SaveKey => SaveId.KeyFor(this);
+        public string CaptureState() => JsonUtility.ToJson(new State { used = used });
+        public void RestoreState(string json) => used = JsonUtility.FromJson<State>(json).used;
+
+        #endregion
     }
 }

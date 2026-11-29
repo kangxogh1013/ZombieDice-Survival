@@ -16,6 +16,8 @@ MonoBehaviour:
   description: "PPSh-41(\uB530\uBC1C\uCD1D)\uC6A9"
   category: 4
   worldColor: {r: 0.8, g: 0.65, b: 0.2, a: 1}
+  icon: {fileID: 21300000, guid: 2b1a1a8d00dac4e47a49d7275b48706c, type: 3}
+  worldModel: {fileID: 0}
   scoreValue: 0
   weight: 0.011
   volume: 0.02

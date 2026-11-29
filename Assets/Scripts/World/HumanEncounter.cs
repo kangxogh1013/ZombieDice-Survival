@@ -16,7 +16,7 @@ namespace ZombieDice
     /// - 물러난다: 주사위(민첩, 총 소지 +1). 성공 = 아이템을 골라 두고 나감 (식량 1개 필수, 식량이 없으면 아무거나 2개)
     ///             실패 = 전투
     /// </summary>
-    public class HumanEncounter : MonoBehaviour
+    public class HumanEncounter : MonoBehaviour, ISaveable
     {
         [Header("그룹")]
         [SerializeField] private List<EnemyController> members = new List<EnemyController>();
@@ -226,5 +226,23 @@ namespace ZombieDice
                 Gizmos.DrawLine(transform.position, retreatPoint.position);
             }
         }
+
+        #region 저장
+
+        [System.Serializable]
+        private class State { public bool armed, resolved, pacified; }
+
+        public string SaveKey => SaveId.KeyFor(this);
+        public string CaptureState() => JsonUtility.ToJson(new State { armed = armed, resolved = resolved, pacified = IsPacified });
+
+        public void RestoreState(string json)
+        {
+            var s = JsonUtility.FromJson<State>(json);
+            armed = s.armed;
+            resolved = s.resolved;
+            IsPacified = s.pacified;
+        }
+
+        #endregion
     }
 }

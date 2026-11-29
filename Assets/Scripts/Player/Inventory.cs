@@ -311,6 +311,7 @@ namespace ZombieDice
             {
                 case ItemCategory.Food:
                     stats.Eat(item.HungerRestore, item.StaminaRestore);
+                    Fx.Play2D(SoundId.Eat);
                     GameEvents.Message($"{item.DisplayName}을(를) 먹었다");
                     Remove(item, 1);
                     break;
@@ -325,6 +326,7 @@ namespace ZombieDice
                             return;
                         case MedicalType.Bandage:
                             stats.ApplyBandage(item.HealAmount);
+                            Fx.Play2D(SoundId.Bandage);
                             break;
                         case MedicalType.FirstAidKit:
                             stats.ApplyFirstAidKit(item.HealAmount);
@@ -414,6 +416,48 @@ namespace ZombieDice
 
             var pickup = Instantiate(pickupPrefab, position, Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f));
             pickup.Setup(item, count);
+        }
+
+        #endregion
+
+        #region 저장
+
+        public void Capture(InventorySave s)
+        {
+            s.stacks.Clear();
+            foreach (var st in stacks) if (st.item != null) s.stacks.Add(new StackSave { item = st.item.name, count = st.count });
+            s.loadedAmmo.Clear();
+            foreach (var kv in loadedAmmo) if (kv.Key != null) s.loadedAmmo.Add(new StackSave { item = kv.Key.name, count = kv.Value });
+            s.weapon = EquippedWeapon != null ? EquippedWeapon.name : null;
+            s.bag = EquippedBag != null ? EquippedBag.name : null;
+            s.bodyArmor = EquippedBodyArmor != null ? EquippedBodyArmor.name : null;
+            s.shield = EquippedShield != null ? EquippedShield.name : null;
+        }
+
+        public void Restore(InventorySave s, GameDatabase db)
+        {
+            if (s == null || db == null) return;
+            stacks.Clear();
+            loadedAmmo.Clear();
+            EquippedWeapon = null;
+
+            foreach (var st in s.stacks)
+            {
+                var item = db.FindItem(st.item);
+                if (item != null && st.count > 0) stacks.Add(new ItemStack(item, st.count));
+            }
+            foreach (var a in s.loadedAmmo)
+                if (db.FindItem(a.item) is WeaponData w) loadedAmmo[w] = a.count;
+
+            EquippedBag = db.FindItem(s.bag);
+            EquippedBodyArmor = db.FindItem(s.bodyArmor);
+            EquippedShield = db.FindItem(s.shield);
+            Recalculate();
+
+            var weapon = db.FindItem(s.weapon) as WeaponData;
+            EquippedWeapon = weapon;
+            WeaponEquipped?.Invoke(weapon);
+            Changed?.Invoke();
         }
 
         #endregion

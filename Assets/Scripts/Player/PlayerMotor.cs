@@ -52,6 +52,22 @@ namespace ZombieDice
         public bool IsMoving { get; private set; }
         public bool IsSprinting { get; private set; }
         public bool IsCrouching { get; private set; }
+        public float Pitch => pitch;
+        public bool IsGrounded => controller != null && controller.isGrounded;
+        // 이번 프레임 수평 이동 속도 (카메라 흔들림 연출용)
+        public float HorizontalSpeed { get; private set; }
+
+        public event System.Action Landed;
+        public event System.Action Stepped;
+
+        private bool wasGrounded = true;
+        private float fallSpeed;
+
+        public void SetPitch(float value)
+        {
+            pitch = Mathf.Clamp(value, -maxPitch, maxPitch);
+            if (cameraPivot != null) cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+        }
 
         private void Awake()
         {
@@ -96,7 +112,7 @@ namespace ZombieDice
             if (InputLocked || ctx.IsUIBlocking) return;
 
             var cond = ctx.Conditions;
-            Vector2 raw = input.Look * (mouseSensitivity * cond.LookSensitivityMultiplier);
+            Vector2 raw = input.Look * (mouseSensitivity * GameSettings.Sensitivity * cond.LookSensitivityMultiplier);
 
             // 공포 시 반응성이 낮아져 시점이 굼뜨게 따라온다
             float t = 1f - Mathf.Pow(1f - cond.LookResponsiveness, Time.unscaledDeltaTime * 60f);
@@ -141,6 +157,18 @@ namespace ZombieDice
             float distance = delta.magnitude;
 
             IsMoving = distance > 0.0005f;
+            HorizontalSpeed = dt > 0f ? distance / dt : 0f;
+
+            // 착지 판정 (일정 속도 이상으로 떨어졌을 때만)
+            bool grounded = controller.isGrounded;
+            if (!grounded) fallSpeed = Mathf.Min(fallSpeed, verticalVelocity);
+            if (grounded && !wasGrounded && fallSpeed < -6f)
+            {
+                Fx.Play(SoundId.Land, transform.position, 0.8f);
+                Landed?.Invoke();
+            }
+            if (grounded) fallSpeed = 0f;
+            wasGrounded = grounded;
             IsSprinting = wantSprint && IsMoving;
             if (IsMoving) cond.AddWalkDistance(distance, IsSprinting);
 
@@ -149,8 +177,14 @@ namespace ZombieDice
 
         private void EmitFootsteps()
         {
-            if (!IsMoving || IsCrouching || Time.time < nextFootstep) return;
-            nextFootstep = Time.time + footstepInterval;
+            if (!IsMoving || !controller.isGrounded || Time.time < nextFootstep) return;
+            // 달리면 발걸음 간격이 짧다
+            nextFootstep = Time.time + footstepInterval * (IsSprinting ? 0.65f : IsCrouching ? 1.4f : 1f);
+            Stepped?.Invoke();
+
+            // 웅크리면 소리는 작게 들리지만 좀비에게 전달되는 소음은 없다
+            Fx.Play(SoundId.Footstep, transform.position, IsSprinting ? 0.9f : IsCrouching ? 0.25f : 0.55f);
+            if (IsCrouching) return;
             NoiseSystem.Emit(transform.position, IsSprinting ? sprintNoiseRadius : walkNoiseRadius);
         }
 

@@ -116,6 +116,7 @@ namespace ZombieDice
                 Level++;
                 UnspentPoints += pointsPerLevel;
                 GameEvents.Message($"레벨 업! Lv.{Level} - 스탯 포인트 {pointsPerLevel}개 [P] 분배");
+                Fx.Play2D(SoundId.LevelUp);
             }
             Changed?.Invoke();
         }
@@ -186,5 +187,27 @@ namespace ZombieDice
 
         [ContextMenu("디버그: 경험치 +100")]
         private void DebugXp() => AddXp(100, "디버그");
+
+        #region 저장
+
+        public void Capture(ProgressionSave s)
+        {
+            s.level = Level;
+            s.xp = Xp;
+            s.points = UnspentPoints;
+            s.stats = (int[])stats.Clone();
+        }
+
+        public void Restore(ProgressionSave s)
+        {
+            if (s == null) return;
+            Level = Mathf.Max(1, s.level);
+            Xp = Mathf.Max(0, s.xp);
+            UnspentPoints = Mathf.Max(0, s.points);
+            if (s.stats != null) SetStats(s.stats);
+            Changed?.Invoke();
+        }
+
+        #endregion
     }
 }

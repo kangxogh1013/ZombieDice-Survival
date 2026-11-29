@@ -63,6 +63,15 @@ namespace ZombieDice
                 }
             }
 
+            // 난이도 보정 (쉬움 +1)
+            int diff = Difficulty.DiceBonus;
+            if (diff != 0)
+            {
+                sum += diff;
+                if (Sb.Length > 0) Sb.Append(", ");
+                Sb.Append("난이도 +").Append(diff);
+            }
+
             int mod = Mathf.Clamp(sum, -MaxModifier, MaxModifier);
             if (mod != sum) Sb.Append(" (보정 한도 ").Append(mod > 0 ? "+" : "").Append(mod).Append(')');
 

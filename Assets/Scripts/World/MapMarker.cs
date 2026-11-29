@@ -6,7 +6,7 @@ namespace ZombieDice
     /// <summary>
     /// 지도[M]에 표시될 위치. 백신 재료 위치처럼 처음엔 숨겼다가 공개할 수 있다.
     /// </summary>
-    public class MapMarker : MonoBehaviour
+    public class MapMarker : MonoBehaviour, ISaveable
     {
         // 활성화된 마커 목록 (지도 UI 가 읽음)
         public static readonly List<MapMarker> All = new List<MapMarker>();
@@ -33,5 +33,20 @@ namespace ZombieDice
             Gizmos.color = color;
             Gizmos.DrawWireCube(transform.position + Vector3.up * 4f, Vector3.one * 1.5f);
         }
+
+        #region 저장
+
+        [System.Serializable]
+        private class State { public bool value; }
+
+        public string SaveKey => SaveId.KeyFor(this);
+        public string CaptureState() => JsonUtility.ToJson(new State { value = Visible });
+
+        public void RestoreState(string json)
+        {
+            Visible = JsonUtility.FromJson<State>(json).value;
+        }
+
+        #endregion
     }
 }

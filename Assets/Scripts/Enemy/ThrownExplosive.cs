@@ -23,6 +23,8 @@ namespace ZombieDice
         [SerializeField] private bool detonateOnImpact;
         [SerializeField, Min(0.1f)] private float fuseTime = 2.5f;
         [SerializeField, Min(0f)] private float noiseRadius = 60f;
+        [Tooltip("소음 투척물(빈 병, 캔)이 떨어질 때 소리")]
+        [SerializeField] private SoundId impactSound = SoundId.GlassBreak;
 
         [Header("폭발")]
         [SerializeField, Min(0.5f)] private float radius = 6f;
@@ -67,7 +69,11 @@ namespace ZombieDice
             {
                 case ProjectileEffect.Explode: Explode(point); break;
                 case ProjectileEffect.Fire: SpawnFire(point); break;
-                case ProjectileEffect.Noise: GameEvents.Message("쨍그랑! 소리가 울렸다"); break;
+                case ProjectileEffect.Noise:
+                    Fx.Play(impactSound, point);
+                    if (impactSound == SoundId.GlassBreak) Fx.Spawn(EffectId.GlassShards, point);
+                    GameEvents.Message(impactSound == SoundId.GlassBreak ? "쨍그랑! 소리가 울렸다" : "깡그랑! 소리가 울렸다");
+                    break;
             }
 
             NoiseSystem.Emit(point, noiseRadius);
@@ -100,6 +106,11 @@ namespace ZombieDice
                     stats.TakeHit(damage * playerDamageMultiplier * falloff, BodyPartUtil.RandomHitPart(), 0f, "폭발");
                 }
             }
+            Fx.Play(SoundId.Explosion, center);
+            Fx.Spawn(EffectId.Explosion, center);
+            var cam = Camera.main;
+            float d = cam != null ? Vector3.Distance(cam.transform.position, center) : 10f;
+            Fx.Shake(Mathf.Clamp01(1.2f - d / 25f), 0.7f);
             GameEvents.Message("콰앙!");
         }
 
@@ -108,21 +119,23 @@ namespace ZombieDice
             // 바닥 위치
             if (Physics.Raycast(point + Vector3.up, Vector3.down, out var hit, 5f, ~0, QueryTriggerInteraction.Ignore)) point = hit.point;
 
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            go.name = "Fire";
-            Destroy(go.GetComponent<Collider>());
+            var go = new GameObject("Fire");
             go.transform.position = point + Vector3.up * 0.05f;
-            go.transform.localScale = new Vector3(fireRadius * 2f, 0.05f, fireRadius * 2f);
-            ColorUtil.SetColor(go.GetComponent<Renderer>(), new Color(1f, 0.45f, 0.1f));
 
             var lightGO = new GameObject("FireLight");
             lightGO.transform.SetParent(go.transform, false);
-            lightGO.transform.localPosition = Vector3.up * 20f; // 스케일 y 0.05 기준 약 1m 위
+            lightGO.transform.localPosition = Vector3.up * 1f;
             var l = lightGO.AddComponent<Light>();
             l.type = LightType.Point;
             l.color = new Color(1f, 0.5f, 0.2f);
             l.range = fireRadius * 3f;
-            l.intensity = 2f;
+            l.intensity = 3f;
+            lightGO.AddComponent<LightFlicker>().Configure(0.4f, 10f, fireDuration);
+
+            // 불꽃 파티클 / 소리 (EffectsService, AudioService)
+            Fx.Spawn(EffectId.Fire, go.transform.position);
+            Fx.Play(SoundId.GlassBreak, point);
+            Fx.PlayLoop(SoundId.FireLoop, point, fireDuration);
 
             go.AddComponent<FireArea>().Setup(fireRadius, fireDuration, fireDamagePerSecond, true);
             GameEvents.Message("화염이 번졌다");

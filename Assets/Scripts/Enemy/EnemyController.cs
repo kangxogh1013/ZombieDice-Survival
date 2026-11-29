@@ -14,7 +14,7 @@ namespace ZombieDice
     /// - 밤: 시야 감소, 청각 증가 / 플레이어가 웅크리면 시야 감지 거리 감소, 밤에 손전등을 켜면 증가
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent))]
-    public class EnemyController : MonoBehaviour, INoiseListener, IInteractable
+    public class EnemyController : MonoBehaviour, INoiseListener, IInteractable, ISaveable
     {
         public enum State { Idle, Wander, Investigate, Chase, Attack, Leap, Stagger, Downed, Dead }
 
@@ -30,6 +30,8 @@ namespace ZombieDice
         [SerializeField] private Transform eye;
         [Tooltip("크기/쓰러짐 연출용 모델 루트")]
         [SerializeField] private Transform visualRoot;
+        [Tooltip("절차적 애니메이션 / 외형 (없으면 단색 도형)")]
+        [SerializeField] private EnemyVisual visual;
         [SerializeField] private Renderer[] bodyRenderers;
         [SerializeField] private GameObject helmetVisual;
         [SerializeField] private GameObject vestVisual;
@@ -107,6 +109,7 @@ namespace ZombieDice
         private float lastSeenTime = -100f;
         private Vector3 lastSeenPos;
         private bool canSeeTarget;
+        private float nextVoiceTime;
 
         // 현재 목표: 플레이어 또는 다른 진영의 적
         private bool targetIsPlayer;
@@ -120,6 +123,10 @@ namespace ZombieDice
         public bool IsDowned => state == State.Downed;
         public bool IsHostile => hostileToPlayer;
         public bool IsZombie => data != null && !data.IsHuman;
+        public bool IsChasing => state == State.Chase || state == State.Attack || state == State.Leap;
+        public bool HasHelmet => helmetRemaining > 0;
+        public bool TargetIsPlayer => targetIsPlayer;
+        public float AttackWindupEnd { get; private set; }  // 공격 예비동작이 끝나는 시각 (연출용)
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -135,6 +142,7 @@ namespace ZombieDice
             agent = GetComponent<NavMeshAgent>();
             hitColliders = GetComponentsInChildren<Collider>(true);
             if (bodyRenderers == null || bodyRenderers.Length == 0) bodyRenderers = GetComponentsInChildren<Renderer>(true);
+            if (visual == null) visual = GetComponent<EnemyVisual>();
         }
 
         private void OnEnable() => Active.Add(this);
@@ -182,6 +190,8 @@ namespace ZombieDice
             foreach (var c in hitColliders) c.enabled = true;
             if (helmetVisual != null) helmetVisual.SetActive(helmetRemaining > 0);
             if (vestVisual != null) vestVisual.SetActive(data.ArmoredBody);
+            if (visual != null) visual.Setup(this, data);
+            nextVoiceTime = Time.time + UnityEngine.Random.Range(1f, 6f);
             ResetPose();
             SetColor(data.Color);
 
@@ -202,6 +212,8 @@ namespace ZombieDice
         {
             if (!initialized || state == State.Dead) return;
 
+            UpdateVoice();
+
             if (Time.time >= nextPerception)
             {
                 nextPerception = Time.time + perceptionInterval;
@@ -221,6 +233,14 @@ namespace ZombieDice
                     break;
                 // Idle: 가만히 / Attack, Leap: 코루틴에서 처리
             }
+        }
+
+        // 좀비는 가끔 신음, 추적 중이면 더 자주
+        private void UpdateVoice()
+        {
+            if (!IsZombie || Time.time < nextVoiceTime || state == State.Downed) return;
+            nextVoiceTime = Time.time + (IsChasing ? UnityEngine.Random.Range(2.5f, 5f) : UnityEngine.Random.Range(6f, 14f));
+            Fx.Play(SoundId.ZombieGroan, EyePosition, IsChasing ? 1f : 0.7f);
         }
 
         #region 감지 / 목표 선택
@@ -422,8 +442,10 @@ namespace ZombieDice
         /// <summary>플레이어에게 적대 (조우에서 싸움 선택, 공격받음 등)</summary>
         public void SetHostileToPlayer(bool value)
         {
+            bool wasHostile = hostileToPlayer;
             hostileToPlayer = value;
             if (!value || IsDead) return;
+            if (!wasHostile && data.IsHuman) Fx.Play(SoundId.HumanShout, EyePosition);
 
             SetTarget(true, null);
             lastSeenTime = Time.time;
@@ -526,7 +548,7 @@ namespace ZombieDice
         {
             if (targetIsPlayer)
             {
-                if (playerStats != null) playerStats.TakeHit(damage, BodyPartUtil.RandomHitPart(), biteChance, data.DisplayName);
+                if (playerStats != null) playerStats.TakeHit(damage * Difficulty.EnemyDamage, BodyPartUtil.RandomHitPart(), biteChance, data.DisplayName);
                 return;
             }
             if (enemyTarget == null || enemyTarget.IsDead) return;
@@ -551,9 +573,11 @@ namespace ZombieDice
             nextAttack = Time.time + data.AttackCooldown;
             StopAgent();
 
-            // 예비동작: 붉게 변함. 이때 거리를 벌리면 회피
+            // 예비동작: 붉게 변함 + 팔을 치켜듦. 이때 거리를 벌리면 회피
             SetColor(Color.Lerp(data.Color, Color.red, 0.6f));
+            Fx.Play(IsZombie ? SoundId.ZombieAttack : SoundId.HumanShout, EyePosition);
             float end = Time.time + data.AttackWindup;
+            AttackWindupEnd = end;
             while (Time.time < end)
             {
                 if (HasTarget) FaceTarget();
@@ -575,6 +599,9 @@ namespace ZombieDice
 
             NoiseSystem.Emit(transform.position, data.ShotNoiseRadius); // 사람의 총소리도 좀비를 부른다
             StartCoroutine(MuzzleFlashRoutine());
+            Vector3 muzzle = visual != null ? visual.MuzzlePosition : EyePosition + transform.forward * 0.6f;
+            Fx.Play(SoundId.ShotRevolver, muzzle);
+            Fx.Spawn(EffectId.MuzzleFlash, muzzle, transform.forward);
 
             if (!HasLineOfSight(EyePosition, TargetAimPoint, TargetTransform)) return;
 
@@ -585,6 +612,7 @@ namespace ZombieDice
 
         private IEnumerator MuzzleFlashRoutine()
         {
+            if (visual != null) yield break; // 모델이 있으면 총구 화염 이펙트로 대체
             SetColor(Color.yellow);
             yield return new WaitForSeconds(0.06f);
             if (!IsDead && state != State.Downed) SetColor(data.Color);
@@ -594,6 +622,7 @@ namespace ZombieDice
         {
             state = State.Leap;
             nextLeap = Time.time + data.LeapCooldown;
+            Fx.Play(SoundId.ZombieScream, EyePosition);
             StopAgent();
             SetColor(Color.Lerp(data.Color, Color.red, 0.5f));
 
@@ -662,6 +691,7 @@ namespace ZombieDice
             else lastHitByPlayer = false;
 
             bool push = info.isMelee && info.style == AttackStyle.Push;
+            PlayHitFx(info, push);
 
             // 넘어진 적: 어떤 공격이든 머리에 들어간다 (맨손은 밟기)
             if (state == State.Downed)
@@ -674,6 +704,31 @@ namespace ZombieDice
 
             if (IsZombie) HitZombie(info, push);
             else HitHuman(info, push);
+        }
+
+        // 맞은 부위에 따라 피 / 금속 불꽃 / 소리
+        private void PlayHitFx(HitInfo info, bool push)
+        {
+            bool head = info.zone == HitZone.Head || state == State.Downed;
+            bool helmet = head && helmetRemaining > 0 && !push;
+            bool vest = info.zone == HitZone.Body && data.ArmoredBody && !push;
+
+            if (helmet || vest)
+            {
+                Fx.Play(SoundId.HitMetal, info.point);
+                Fx.Spawn(EffectId.Sparks, info.point, -info.direction);
+            }
+            else if (push)
+            {
+                Fx.Play(SoundId.Push, info.point, 0.8f);
+            }
+            else
+            {
+                Fx.Play(head ? SoundId.HitHead : SoundId.HitFlesh, info.point);
+                Fx.Spawn(EffectId.Blood, info.point, -info.direction);
+            }
+            if (info.fromPlayer && !push) Fx.ConfirmHit(head && !helmet);
+            if (visual != null) visual.PlayHitReaction(info.direction, info.zone);
         }
 
         private void HitZombie(HitInfo info, bool push)
@@ -870,6 +925,10 @@ namespace ZombieDice
             var c0 = data.Color;
             SetColor(new Color(c0.r * 0.35f, c0.g * 0.35f, c0.b * 0.35f, 1f));
 
+            Fx.Play(IsZombie ? SoundId.ZombieDeath : SoundId.HumanDeath, transform.position + Vector3.up);
+            Fx.Spawn(EffectId.BloodPool, transform.position + Vector3.up * 0.05f, Vector3.up);
+            if (visual != null) visual.PlayDeath();
+
             GameEvents.RaiseEnemyKilled(data, lastHitByPlayer);
             DropLoot();
             Died?.Invoke(this);
@@ -904,7 +963,7 @@ namespace ZombieDice
         {
             if (!agent.enabled || !agent.isOnNavMesh) return;
             agent.isStopped = false;
-            agent.speed = speed;
+            agent.speed = speed * (IsZombie ? Difficulty.EnemySpeed : 1f);
             agent.SetDestination(point);
         }
 
@@ -946,6 +1005,13 @@ namespace ZombieDice
 
         private void SetColor(Color c)
         {
+            // 절차적 모델: 원래 옷 색을 유지하고 색을 덧씌운다
+            if (visual != null)
+            {
+                if (data == null || c == data.Color) visual.ClearOverlay();
+                else visual.SetOverlay(c, IsDead ? 0.55f : 0.45f);
+                return;
+            }
             if (bodyRenderers == null) return;
             for (int i = 0; i < bodyRenderers.Length; i++)
             {
@@ -985,6 +1051,53 @@ namespace ZombieDice
         private void DebugKill()
         {
             if (initialized && !IsDead) Die();
+        }
+
+        #endregion
+
+        #region 저장 (씬에 배치된 적만. 웨이브로 생긴 좀비는 저장하지 않음)
+
+        [Serializable]
+        private class SaveState
+        {
+            public bool dead, hostile;
+            public float health;
+            public int helmet;
+            public Vector3 position;
+            public float yaw;
+        }
+
+        public string SaveKey => SaveId.KeyFor(this);
+
+        public string CaptureState()
+        {
+            return JsonUtility.ToJson(new SaveState
+            {
+                dead = IsDead, hostile = hostileToPlayer, health = health, helmet = helmetRemaining,
+                position = transform.position, yaw = transform.eulerAngles.y
+            });
+        }
+
+        public void RestoreState(string json)
+        {
+            var s = JsonUtility.FromJson<SaveState>(json);
+            if (s.dead)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            if (!initialized && data != null) Initialize(data, player, false);
+
+            health = s.health;
+            helmetRemaining = s.helmet;
+            if (helmetVisual != null) helmetVisual.SetActive(helmetRemaining > 0);
+            if (visual != null) visual.RefreshGear();
+            transform.rotation = Quaternion.Euler(0f, s.yaw, 0f);
+            if (agent.enabled && agent.isOnNavMesh) agent.Warp(s.position);
+            else transform.position = s.position;
+            homePosition = s.position;
+            if (s.hostile) SetHostileToPlayer(true);
+            else hostileToPlayer = false;
         }
 
         #endregion

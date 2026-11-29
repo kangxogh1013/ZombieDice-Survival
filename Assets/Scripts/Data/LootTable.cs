@@ -30,7 +30,7 @@ namespace ZombieDice
             {
                 var e = entries[i];
                 if (e.item == null) continue;
-                if (UnityEngine.Random.value > e.chance) continue;
+                if (UnityEngine.Random.value > Mathf.Clamp01(e.chance * Difficulty.LootChance)) continue;
 
                 int count = UnityEngine.Random.Range(e.minCount, Mathf.Max(e.minCount, e.maxCount) + 1);
                 results.Add(new ItemStack(e.item, count));

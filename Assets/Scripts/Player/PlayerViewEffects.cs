@@ -39,7 +39,9 @@ namespace ZombieDice
             var cam = ctx.Camera;
             if (cam == null) return;
 
-            float target = ctx.Conditions.IsFeared ? fearFov : baseFov;
+            // 기본 FOV 는 설정 화면 값 (baseFov 와의 차이만큼 공포 FOV 도 이동)
+            float fov = GameSettings.Fov;
+            float target = ctx.Conditions.IsFeared ? fearFov + (fov - baseFov) : fov;
             if (ctx.Stats.IsHeadInjured) target -= headInjuryFovPenalty;
             if (ctx.Motor.IsSprinting) target += sprintFovBonus;
 
@@ -58,6 +60,7 @@ namespace ZombieDice
                 return;
             }
             flashlight.enabled = !flashlight.enabled;
+            Fx.Play2D(SoundId.UIClick, 0.8f);
             if (flashlight.enabled && WorldState.IsNight) GameEvents.Message("불빛이 좀비의 눈에 띌 수 있다");
         }
     }

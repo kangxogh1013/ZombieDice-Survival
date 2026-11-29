@@ -138,7 +138,7 @@ namespace ZombieDice
             if (IsDead) return;
             float dt = Time.deltaTime;
 
-            hunger = Mathf.Max(0f, hunger - hungerDecayPerMinute / 60f * dt);
+            hunger = Mathf.Max(0f, hunger - hungerDecayPerMinute * Difficulty.HungerRate / 60f * dt);
             if (hunger <= 0f) ApplyRawDamage(starvationDamagePerSec * dt, GameEndReason.Died);
 
             if (Time.time - lastStaminaUseTime >= staminaRegenDelay)
@@ -183,7 +183,12 @@ namespace ZombieDice
                 GameEvents.Message($"{BodyPartUtil.Korean(part)} 부상! 붕대로 치료해야 한다");
             }
 
-            if (biteChance > 0f && UnityEngine.Random.value < biteChance * (1f - biteProtection))
+            // 피격 연출
+            Fx.Play2D(SoundId.PlayerHurt, 0.9f);
+            Fx.Hurt(final / 25f);
+            Fx.Shake(Mathf.Clamp(final / 30f, 0.15f, 0.6f), 0.25f);
+
+            if (biteChance > 0f && UnityEngine.Random.value < biteChance * Difficulty.BiteChance * (1f - biteProtection))
                 ApplyBite(part);
 
             ApplyRawDamage(final, GameEndReason.Died);
@@ -221,6 +226,8 @@ namespace ZombieDice
             if (IsDead) return;
 
             parts[(int)part].bitten = true;
+            Fx.Play2D(SoundId.PlayerBite);
+            Fx.Hurt(1f);
             if (infectionTimer < 0f) infectionTimer = infectionDuration;
             Bitten?.Invoke(part);
             GameEvents.Message($"{BodyPartUtil.Korean(part)}을(를) 물렸다! 감염까지 {Mathf.CeilToInt(infectionTimer)}초");
@@ -394,6 +401,47 @@ namespace ZombieDice
             {
                 parts[i].injured = parts[i].amputated;
                 parts[i].damage = 0f;
+            }
+        }
+
+        #endregion
+
+        #region 저장
+
+        public void Capture(StatsSave s)
+        {
+            s.health = health;
+            s.stamina = stamina;
+            s.hunger = hunger;
+            s.infectionTimer = infectionTimer;
+            s.criticalFearArmed = criticalFearArmed;
+            s.parts.Clear();
+            foreach (var p in parts)
+            {
+                s.parts.Add(new BodyPartState
+                {
+                    part = p.part, damage = p.damage, injuryThreshold = p.injuryThreshold,
+                    injured = p.injured, amputated = p.amputated, bitten = p.bitten
+                });
+            }
+        }
+
+        public void Restore(StatsSave s)
+        {
+            if (s == null) return;
+            health = Mathf.Clamp(s.health, 1f, maxHealth);
+            stamina = Mathf.Clamp(s.stamina, 0f, MaxStamina);
+            hunger = Mathf.Clamp(s.hunger, 0f, maxHunger);
+            infectionTimer = s.infectionTimer;
+            criticalFearArmed = s.criticalFearArmed;
+            foreach (var saved in s.parts)
+            {
+                int i = (int)saved.part;
+                if (i < 0 || i >= parts.Length) continue;
+                parts[i].damage = saved.damage;
+                parts[i].injured = saved.injured;
+                parts[i].amputated = saved.amputated;
+                parts[i].bitten = saved.bitten;
             }
         }
 

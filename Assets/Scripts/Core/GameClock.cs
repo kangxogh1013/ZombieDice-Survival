@@ -41,7 +41,18 @@ namespace ZombieDice
         [SerializeField, Range(0f, 1f)] private float nightIntensity = 0.06f;
         [SerializeField] private Color dayAmbient = new Color(0.55f, 0.57f, 0.6f);
         [SerializeField] private Color nightAmbient = new Color(0.05f, 0.06f, 0.1f);
+        [Tooltip("해 뜰 때 / 질 때 햇빛 색 (노을)")]
+        [SerializeField] private Color sunsetColor = new Color(1f, 0.55f, 0.3f);
+        [SerializeField] private Color noonColor = new Color(1f, 0.96f, 0.88f);
 
+        [Header("안개 (분위기)")]
+        [SerializeField] private bool controlFog = true;
+        [SerializeField] private Color dayFog = new Color(0.55f, 0.56f, 0.55f);
+        [SerializeField] private Color nightFog = new Color(0.03f, 0.035f, 0.05f);
+        [SerializeField, Range(0f, 0.1f)] private float dayFogDensity = 0.012f;
+        [SerializeField, Range(0f, 0.1f)] private float nightFogDensity = 0.03f;
+
+        private static readonly int ExposureId = Shader.PropertyToID("_Exposure");
         private float elapsedHours;   // 시작 이후 흐른 게임 시간
         private bool lastNight;
 
@@ -51,6 +62,21 @@ namespace ZombieDice
         public float HourOfDay => AbsoluteHours % 24f;
         public bool IsNight => HourOfDay < dawnHour || HourOfDay >= duskHour;
         public float ShelterOpenDuration => shelterOpenDuration;
+        public float DaylightFactor { get; private set; } = 1f;
+
+        // 저장/불러오기용
+        public float ElapsedHours
+        {
+            get => elapsedHours;
+            set
+            {
+                elapsedHours = Mathf.Max(0f, value);
+                lastNight = IsNight;
+                WorldState.IsNight = lastNight;
+                ApplyLighting();
+                GameEvents.RaiseNightChanged(lastNight); // 가로등 등 갱신
+            }
+        }
 
         private void Start()
         {
@@ -83,8 +109,23 @@ namespace ZombieDice
             // 해가 떠 있는 정도 0~1
             float daylight = Mathf.Clamp01(Mathf.Sin((h - dawnHour) / (duskHour - dawnHour) * Mathf.PI));
             if (IsNight) daylight = 0f;
+            DaylightFactor = daylight;
             sun.intensity = Mathf.Lerp(nightIntensity, dayIntensity, daylight);
+            // 해가 낮을수록 붉은 노을빛
+            sun.color = Color.Lerp(sunsetColor, noonColor, Mathf.SmoothStep(0f, 1f, daylight * 1.6f));
             RenderSettings.ambientLight = Color.Lerp(nightAmbient, dayAmbient, daylight);
+
+            // 하늘 밝기 (Procedural Skybox)
+            var sky = RenderSettings.skybox;
+            if (sky != null && sky.HasProperty(ExposureId)) sky.SetFloat(ExposureId, Mathf.Lerp(0.08f, 1.1f, daylight));
+
+            if (controlFog)
+            {
+                RenderSettings.fog = true;
+                RenderSettings.fogMode = FogMode.ExponentialSquared;
+                RenderSettings.fogColor = Color.Lerp(nightFog, Color.Lerp(sunsetColor * 0.5f, dayFog, daylight), daylight);
+                RenderSettings.fogDensity = Mathf.Lerp(nightFogDensity, dayFogDensity, daylight);
+            }
         }
 
         public string TimeText

@@ -36,7 +36,9 @@ namespace ZombieDice.EditorTools
                 "1. Package Manager: Input System, AI Navigation 설치\n" +
                 "2. Window > TextMeshPro > Import TMP Essential Resources\n" +
                 "3. 한글 TTF(예: NotoSansKR)로 TMP Font Asset 생성 (Atlas Population Mode: Dynamic)\n" +
-                "4. 아래에 폰트 지정 후 테스트 씬 생성", MessageType.Info);
+                "4. 아래에 폰트 지정 후 테스트 씬 생성\n" +
+                "아트(텍스처, 아이콘, 사운드)는 Assets/ZombieDice/Art 폴더를 자동으로 연결한다.\n" +
+                "에셋 스토어 모델은 EnemyData.modelPrefab / WeaponData.viewModelPrefab / AudioLibrary 에 넣으면 교체된다.", MessageType.Info);
 
             koreanFont = (TMP_FontAsset)EditorGUILayout.ObjectField("한글 TMP 폰트", koreanFont, typeof(TMP_FontAsset), false);
             EditorGUILayout.Space();
@@ -46,6 +48,13 @@ namespace ZombieDice.EditorTools
                 BuildData();
                 AssetDatabase.SaveAssets();
                 Debug.Log("[ZombieDice] 데이터 생성 완료: " + DataDir);
+            }
+
+            if (GUILayout.Button("아트 임포트 설정만 다시 적용 (텍스처/아이콘/사운드)", GUILayout.Height(24)))
+            {
+                ConfigureArtImports();
+                BuildAudioLibrary();
+                AssetDatabase.SaveAssets();
             }
 
             if (GUILayout.Button("2. 테스트 씬 생성 (데이터 포함)", GUILayout.Height(40)))
@@ -89,6 +98,13 @@ namespace ZombieDice.EditorTools
             public EnemyController enemyPrefab;
             // 머티리얼
             public Material ground, road, floor, wall, door, doorLocked, steelDoor, prop, tv, shelter, lab, trader, enemy, sign, corpse, gear;
+            // 텍스처 머티리얼 (v3)
+            public Material brick, concrete, plaster, woodFloor, tile, roofMat, sidewalk, metalMat, windowMat, fabric, bark, foliage, crate;
+            public Material skin, clothMat, denim, shoe, gunMetal, gunWood, glass, red;
+            public Material lampOn, lampRed, lampBlue, screen, tire, carRed, carBlue, carWhite, carBlack, carPolice;
+            public Material fxAdditive, fxAlpha, bloodDecal;
+            public AudioLibrary audioLibrary;
+            public GameDatabase gameDatabase;
         }
 
         #endregion
@@ -101,32 +117,71 @@ namespace ZombieDice.EditorTools
             foreach (var d in new[] { DataDir, DataDir + "/Items", DataDir + "/Weapons", DataDir + "/Enemies", DataDir + "/Loot", DataDir + "/Recipes", PrefabDir, MatDir, SceneDir })
                 EnsureFolder(d);
 
+            ConfigureArtImports();
+            EnsureFolder(Root + "/Art");
+
             var db = new DB
             {
-                ground = Mat("M_Ground", new Color(0.3f, 0.34f, 0.28f)),
-                road = Mat("M_Road", new Color(0.18f, 0.18f, 0.2f)),
-                floor = Mat("M_Floor", new Color(0.45f, 0.42f, 0.38f)),
-                wall = Mat("M_Wall", new Color(0.7f, 0.68f, 0.64f)),
-                door = Mat("M_Door", new Color(0.45f, 0.3f, 0.18f)),
-                doorLocked = Mat("M_DoorLocked", new Color(0.5f, 0.15f, 0.12f)),
-                steelDoor = Mat("M_SteelDoor", new Color(0.35f, 0.38f, 0.42f)),
-                prop = Mat("M_Prop", new Color(0.35f, 0.4f, 0.5f)),
-                tv = Mat("M_TV", new Color(0.05f, 0.05f, 0.08f)),
-                shelter = Mat("M_Shelter", new Color(0.2f, 0.7f, 0.3f)),
-                lab = Mat("M_Lab", new Color(0.92f, 0.94f, 0.96f)),
-                trader = Mat("M_Trader", new Color(0.3f, 0.35f, 0.8f)),
+                ground = TexMat("M_Ground", "T_Ground", Color.white, 0.05f),
+                road = TexMat("M_Road", "T_Road", Color.white, 0.2f),
+                floor = TexMat("M_Floor", "T_Concrete", new Color(0.85f, 0.83f, 0.8f), 0.2f),
+                wall = TexMat("M_Wall", "T_Plaster", Color.white, 0.05f),
+                door = TexMat("M_Door", "T_DoorWood", Color.white, 0.25f),
+                doorLocked = TexMat("M_DoorLocked", "T_DoorWood", new Color(0.85f, 0.6f, 0.55f), 0.25f),
+                steelDoor = TexMat("M_SteelDoor", "T_Metal", new Color(0.8f, 0.85f, 0.9f), 0.45f, 0.6f),
+                prop = TexMat("M_Prop", "T_GunWood", new Color(0.75f, 0.7f, 0.65f), 0.2f),
+                tv = TexMat("M_TV", "T_GunMetal", new Color(0.25f, 0.25f, 0.28f), 0.6f),
+                shelter = TexMat("M_Shelter", "T_Metal", new Color(0.55f, 0.85f, 0.55f), 0.4f, 0.4f),
+                lab = TexMat("M_Lab", "T_Tile", Color.white, 0.6f),
+                trader = TexMat("M_Trader", "T_Cloth", new Color(0.35f, 0.4f, 0.7f)),
                 enemy = Mat("M_Enemy", new Color(0.5f, 0.55f, 0.45f)),
                 sign = Mat("M_Sign", new Color(0.08f, 0.35f, 0.2f)),
-                corpse = Mat("M_Corpse", new Color(0.35f, 0.12f, 0.1f)),
-                gear = Mat("M_Gear", new Color(0.1f, 0.12f, 0.2f))
+                corpse = TexMat("M_Corpse", "T_Cloth", new Color(0.45f, 0.2f, 0.18f)),
+                gear = TexMat("M_Gear", "T_Cloth", new Color(0.18f, 0.2f, 0.3f), 0.3f),
+
+                brick = TexMat("M_Brick", "T_Brick", Color.white, 0.05f),
+                concrete = TexMat("M_Concrete", "T_Concrete", Color.white, 0.1f),
+                plaster = TexMat("M_Plaster", "T_Plaster", Color.white, 0.05f),
+                woodFloor = TexMat("M_WoodFloor", "T_WoodFloor", Color.white, 0.35f),
+                tile = TexMat("M_Tile", "T_Tile", Color.white, 0.55f),
+                roofMat = TexMat("M_Roof", "T_Roof", Color.white, 0.05f),
+                sidewalk = TexMat("M_Sidewalk", "T_Sidewalk", Color.white, 0.1f),
+                metalMat = TexMat("M_Metal", "T_Metal", Color.white, 0.5f, 0.7f),
+                windowMat = TransparentMat("M_Window", "T_Window", new Color(1f, 1f, 1f, 0.85f)),
+                fabric = TexMat("M_Fabric", "T_Fabric", Color.white, 0.05f),
+                bark = TexMat("M_Bark", "T_GunWood", new Color(0.45f, 0.35f, 0.28f), 0.05f),
+                foliage = TexMat("M_Foliage", "T_Ground", new Color(0.35f, 0.5f, 0.3f), 0.05f),
+                crate = TexMat("M_Crate", "T_WoodFloor", new Color(0.9f, 0.8f, 0.65f), 0.2f),
+                skin = TexMat("M_Skin", "T_Skin", Color.white, 0.25f),
+                clothMat = TexMat("M_Cloth", "T_Cloth", Color.white, 0.05f),
+                denim = TexMat("M_Denim", "T_Denim", Color.white, 0.05f),
+                shoe = Mat("M_Shoe", new Color(0.12f, 0.1f, 0.09f)),
+                gunMetal = TexMat("M_GunMetal", "T_GunMetal", Color.white, 0.55f, 0.8f),
+                gunWood = TexMat("M_GunWood", "T_GunWood", Color.white, 0.35f),
+                glass = TransparentMat("M_Glass", "T_Window", new Color(0.6f, 0.8f, 0.7f, 0.55f)),
+                red = TexMat("M_RedPaint", "T_Metal", new Color(0.8f, 0.15f, 0.12f), 0.45f, 0.4f),
+                lampOn = EmissiveMat("M_LampOn", new Color(1f, 0.9f, 0.7f), new Color(2.5f, 2.1f, 1.4f)),
+                lampRed = EmissiveMat("M_LampRed", new Color(1f, 0.2f, 0.2f), new Color(3f, 0.3f, 0.3f)),
+                lampBlue = EmissiveMat("M_LampBlue", new Color(0.2f, 0.4f, 1f), new Color(0.3f, 0.6f, 3f)),
+                screen = EmissiveMat("M_Screen", new Color(0.3f, 0.4f, 0.5f), new Color(0.5f, 0.7f, 0.9f)),
+                tire = Mat("M_Tire", new Color(0.06f, 0.06f, 0.06f)),
+                carRed = TexMat("M_CarRed", "T_Metal", new Color(0.6f, 0.1f, 0.08f), 0.7f, 0.5f),
+                carBlue = TexMat("M_CarBlue", "T_Metal", new Color(0.15f, 0.25f, 0.5f), 0.7f, 0.5f),
+                carWhite = TexMat("M_CarWhite", "T_Metal", new Color(0.85f, 0.85f, 0.85f), 0.7f, 0.5f),
+                carBlack = TexMat("M_CarBlack", "T_Metal", new Color(0.12f, 0.12f, 0.13f), 0.7f, 0.5f),
+                carPolice = TexMat("M_CarPolice", "T_Metal", new Color(0.12f, 0.15f, 0.3f), 0.7f, 0.5f),
+                fxAdditive = ParticleMat("M_FX_Additive", "P_Soft", true),
+                fxAlpha = ParticleMat("M_FX_Alpha", "P_Smoke", false),
+                bloodDecal = TransparentMat("M_BloodDecal", "D_Blood", Color.white)
             };
+            db.floor.mainTextureScale = Vector2.one;
 
             // 프리팹 먼저 (투척 무기 데이터가 프리팹을 참조)
-            db.pickupPrefab = BuildPickupPrefab();
+            db.pickupPrefab = BuildPickupPrefabV3(db);
             db.grenadePrefab = BuildProjectilePrefab("Grenade", PrimitiveType.Sphere, Vector3.one * 0.15f, new Color(0.25f, 0.35f, 0.2f), ProjectileEffect.Explode, false, 60f);
             db.molotovPrefab = BuildProjectilePrefab("Molotov", PrimitiveType.Capsule, new Vector3(0.1f, 0.15f, 0.1f), new Color(0.9f, 0.5f, 0.1f), ProjectileEffect.Fire, true, 12f);
-            db.bottlePrefab = BuildProjectilePrefab("Bottle", PrimitiveType.Capsule, new Vector3(0.08f, 0.12f, 0.08f), new Color(0.3f, 0.6f, 0.35f), ProjectileEffect.Noise, true, 18f);
-            db.canPrefab = BuildProjectilePrefab("Can", PrimitiveType.Cylinder, new Vector3(0.08f, 0.06f, 0.08f), new Color(0.7f, 0.7f, 0.75f), ProjectileEffect.Noise, true, 15f);
+            db.bottlePrefab = BuildProjectilePrefab("Bottle", PrimitiveType.Capsule, new Vector3(0.08f, 0.12f, 0.08f), new Color(0.3f, 0.6f, 0.35f), ProjectileEffect.Noise, true, 18f, SoundId.GlassBreak);
+            db.canPrefab = BuildProjectilePrefab("Can", PrimitiveType.Cylinder, new Vector3(0.08f, 0.06f, 0.08f), new Color(0.7f, 0.7f, 0.75f), ProjectileEffect.Noise, true, 15f, SoundId.CanClatter);
 
             BuildItems(db);
             BuildWeapons(db);
@@ -134,7 +189,9 @@ namespace ZombieDice.EditorTools
             BuildLootTables(db);
             BuildEnemies(db);
 
-            db.enemyPrefab = BuildEnemyPrefab(db.pickupPrefab, db.enemy, db.gear);
+            db.enemyPrefab = BuildHumanoidEnemyPrefab(db, db.pickupPrefab);
+            db.audioLibrary = BuildAudioLibrary();
+            db.gameDatabase = BuildGameDatabase();
             AssetDatabase.SaveAssets();
             return db;
         }
@@ -220,25 +277,25 @@ namespace ZombieDice.EditorTools
 
             // 총기 (실제 총과 기본 장탄수)
             db.m60 = Weapon("Gun_SW_M60", "S&W M60", WeaponType.Gun, 40f, 50f, 0.3f, 45f, 0f, 0.7f, 1f, gunC, 10, ".38 구경 리볼버. 실린더 5발, 한 발씩 장전",
-                ("usesAmmo", AmmoType.Special38), ("magazineSize", 5), ("reloadStyle", ReloadStyle.SingleRound), ("reloadTime", 0.5f), ("spreadAngle", 1.8f));
+                ("usesAmmo", AmmoType.Special38), ("magazineSize", 5), ("reloadStyle", ReloadStyle.SingleRound), ("reloadTime", 0.5f), ("spreadAngle", 1.8f), ("recoilKick", 3.5f));
             db.m10 = Weapon("Gun_SW_M10", "S&W M10", WeaponType.Gun, 40f, 55f, 0.3f, 45f, 0f, 1f, 1.2f, gunC, 10, ".38 구경 리볼버. 실린더 6발, 한 발씩 장전",
-                ("usesAmmo", AmmoType.Special38), ("magazineSize", 6), ("reloadStyle", ReloadStyle.SingleRound), ("reloadTime", 0.5f), ("spreadAngle", 1.5f));
+                ("usesAmmo", AmmoType.Special38), ("magazineSize", 6), ("reloadStyle", ReloadStyle.SingleRound), ("reloadTime", 0.5f), ("spreadAngle", 1.5f), ("recoilKick", 3f));
             db.rem870 = Weapon("Gun_Remington870", "레밍턴 870", WeaponType.Gun, 14f, 25f, 0.9f, 55f, 0f, 3.6f, 3.5f, gunC, 12, "펌프 샷건. 튜브 4발 + 약실 1발, 한 발씩 장전",
-                ("usesAmmo", AmmoType.Gauge12), ("magazineSize", 5), ("reloadStyle", ReloadStyle.SingleRound), ("reloadTime", 0.6f), ("spreadAngle", 6f), ("pelletCount", 8));
-            db.ak47 = Weapon("Gun_AK47", "AK-47", WeaponType.Gun, 34f, 80f, 0.1f, 60f, 0f, 3.9f, 4f, gunC, 15, "자동 소총. 탄창 30발. 연사하면 근육통 주의",
-                ("usesAmmo", AmmoType.Rifle762x39), ("magazineSize", 30), ("reloadStyle", ReloadStyle.Magazine), ("reloadTime", 2.4f), ("spreadAngle", 2.5f), ("isAutomatic", true));
+                ("usesAmmo", AmmoType.Gauge12), ("magazineSize", 5), ("reloadStyle", ReloadStyle.SingleRound), ("reloadTime", 0.6f), ("spreadAngle", 6f), ("pelletCount", 8), ("recoilKick", 6f));
+            db.ak47 = Weapon("Gun_AK47", "AK-47", WeaponType.Gun, 42f, 80f, 0.1f, 60f, 0f, 3.9f, 4f, gunC, 15, "자동 소총. 탄창 30발. 연사하면 근육통 주의",
+                ("usesAmmo", AmmoType.Rifle762x39), ("magazineSize", 30), ("reloadStyle", ReloadStyle.Magazine), ("reloadTime", 2.4f), ("spreadAngle", 2.5f), ("isAutomatic", true), ("recoilKick", 1.6f));
             db.ppsh41 = Weapon("Gun_PPSh41", "PPSh-41 (따발총)", WeaponType.Gun, 22f, 45f, 0.07f, 50f, 0f, 5.4f, 4f, gunC, 15, "기관단총. 드럼 탄창 71발",
-                ("usesAmmo", AmmoType.Tokarev762x25), ("magazineSize", 71), ("reloadStyle", ReloadStyle.Magazine), ("reloadTime", 3f), ("spreadAngle", 3.5f), ("isAutomatic", true));
+                ("usesAmmo", AmmoType.Tokarev762x25), ("magazineSize", 71), ("reloadStyle", ReloadStyle.Magazine), ("reloadTime", 3f), ("spreadAngle", 3.5f), ("isAutomatic", true), ("recoilKick", 1f));
 
             // 투척
             db.grenade = Weapon("Throw_Grenade", "수류탄", WeaponType.Throwable, 0f, 1f, 1f, 0f, 2f, 0.4f, 0.5f, new Color(0.25f, 0.35f, 0.2f), 4, "2.5초 뒤 폭발. 좀비도 죽는다. 소음 매우 큼",
                 ("projectilePrefab", db.grenadePrefab), ("throwForce", 14f));
             db.molotov = Weapon("Throw_Molotov", "화염병", WeaponType.Throwable, 0f, 1f, 1f, 0f, 2f, 0.5f, 0.6f, new Color(0.9f, 0.5f, 0.1f), 3, "깨지면 6초간 불길. 불은 좀비도 태운다",
-                ("projectilePrefab", db.molotovPrefab), ("throwForce", 13f));
+                ("projectilePrefab", db.molotovPrefab), ("throwForce", 13f), ("model", WeaponModel.Molotov));
             db.bottle = Weapon("Throw_Bottle", "빈 병", WeaponType.Throwable, 0f, 1f, 0.8f, 0f, 1f, 0.3f, 0.5f, new Color(0.3f, 0.6f, 0.35f), 0, "던지면 깨지는 소리로 좀비를 유인. 화염병 재료",
-                ("projectilePrefab", db.bottlePrefab), ("throwForce", 15f));
+                ("projectilePrefab", db.bottlePrefab), ("throwForce", 15f), ("model", WeaponModel.Bottle));
             db.can = Weapon("Throw_Can", "빈 캔", WeaponType.Throwable, 0f, 1f, 0.8f, 0f, 1f, 0.05f, 0.3f, new Color(0.7f, 0.7f, 0.75f), 0, "던져서 좀비를 유인",
-                ("projectilePrefab", db.canPrefab), ("throwForce", 15f));
+                ("projectilePrefab", db.canPrefab), ("throwForce", 15f), ("model", WeaponModel.Can));
         }
 
         private void BuildRecipes(DB db)
@@ -272,9 +329,9 @@ namespace ZombieDice.EditorTools
             db.zBasic = Enemy("Zombie_Basic", "기본 좀비", EnemyKind.Zombie, EnemyBehavior.MeleeChaser, new Color(0.45f, 0.55f, 0.4f), 1f,
                 40f, 1.2f, 2.8f, 10f, 1.6f, 1.6f, 0.25f, 0, 10f, 10);
             db.zFast = Enemy("Zombie_Fast", "빠른 좀비", EnemyKind.Zombie, EnemyBehavior.MeleeChaser, new Color(0.75f, 0.7f, 0.3f), 0.9f,
-                30f, 1.8f, 5.2f, 8f, 1.5f, 1.1f, 0.3f, 1, 5f, 15, ("attackWindup", 0.3f), ("sightRange", 18f));
+                30f, 1.8f, 4.8f, 8f, 1.5f, 1.1f, 0.3f, 1, 5f, 15, ("attackWindup", 0.3f), ("sightRange", 18f));
             db.zBig = Enemy("Zombie_Big", "덩치 좀비", EnemyKind.Zombie, EnemyBehavior.MeleeChaser, new Color(0.3f, 0.35f, 0.3f), 1.5f,
-                140f, 0.9f, 2.2f, 25f, 2.1f, 2.2f, 0.2f, 2, 3f, 40, ("attackWindup", 0.7f), ("triggersFearOnSight", true), ("knockdownDuration", 1.5f));
+                120f, 0.9f, 2.2f, 25f, 2.1f, 2.2f, 0.2f, 2, 3f, 40, ("attackWindup", 0.7f), ("triggersFearOnSight", true), ("knockdownDuration", 1.5f));
             db.zArmed = Enemy("Zombie_Armed", "무기 든 좀비", EnemyKind.Zombie, EnemyBehavior.MeleeChaser, new Color(0.55f, 0.35f, 0.3f), 1.05f,
                 60f, 1.2f, 3f, 20f, 2.2f, 1.5f, 0.1f, 2, 3f, 25);
             db.zJumper = Enemy("Zombie_Jumper", "점프 좀비", EnemyKind.Zombie, EnemyBehavior.Leaper, new Color(0.4f, 0.3f, 0.55f), 0.95f,
@@ -295,6 +352,32 @@ namespace ZombieDice.EditorTools
                 ("shootAccuracy", 0.55f), ("preferredDistance", 10f), ("shotNoiseRadius", 45f), ("dropTable", db.lootHumanDrop)));
             db.hOwner = Enemy("Human_Owner", "집주인", EnemyKind.Human, EnemyBehavior.MeleeChaser, new Color(0.6f, 0.5f, 0.4f), 1f,
                 80f, 1.3f, 3.6f, 14f, 1.8f, 1.3f, 0f, 99, 0f, 30, Concat(human, ("startsHostile", false), ("dropTable", db.lootHome)));
+
+            // 외형 (절차적 모델): 피부, 상의, 하의, 체격, 구부정함, 소품
+            Color zSkin = new Color(0.62f, 0.7f, 0.58f), hSkin = new Color(0.93f, 0.78f, 0.65f);
+            Look(db.zBasic, zSkin, new Color(0.55f, 0.55f, 0.6f), new Color(0.3f, 0.33f, 0.45f));
+            Look(db.zFast, new Color(0.7f, 0.68f, 0.55f), new Color(0.75f, 0.3f, 0.25f), new Color(0.2f, 0.2f, 0.22f), 0.85f, 0.3f);
+            Look(db.zBig, new Color(0.5f, 0.58f, 0.5f), new Color(0.85f, 0.85f, 0.8f), new Color(0.35f, 0.3f, 0.25f), 1.4f, 0.7f);
+            Look(db.zArmed, zSkin, new Color(0.45f, 0.4f, 0.3f), new Color(0.25f, 0.25f, 0.25f), 1.05f, 0.5f, HeldProp.Pipe);
+            Look(db.zJumper, new Color(0.58f, 0.55f, 0.65f), new Color(0.3f, 0.3f, 0.35f), new Color(0.2f, 0.2f, 0.25f), 0.85f, 0.9f);
+            Look(db.zPolice, zSkin, new Color(0.18f, 0.22f, 0.38f), new Color(0.12f, 0.14f, 0.22f), 1.05f, 0.45f);
+            Look(db.hGuardMelee, hSkin, new Color(0.3f, 0.45f, 0.7f), new Color(0.25f, 0.25f, 0.3f), 1f, 0f, HeldProp.Bat);
+            Look(db.hGuardGunner, hSkin, new Color(0.25f, 0.32f, 0.25f), new Color(0.3f, 0.3f, 0.25f), 1f, 0f, HeldProp.Pistol);
+            Look(db.hRaider, new Color(0.85f, 0.7f, 0.58f), new Color(0.15f, 0.15f, 0.15f), new Color(0.35f, 0.3f, 0.25f), 1.05f, 0f, HeldProp.Rifle);
+            Look(db.hOwner, hSkin, new Color(0.7f, 0.6f, 0.45f), new Color(0.3f, 0.3f, 0.35f), 1.1f, 0.1f, HeldProp.Knife);
+        }
+
+        private static void Look(EnemyData e, Color skin, Color shirt, Color pants, float girth = 1f, float hunch = 0.5f, HeldProp prop = HeldProp.None)
+        {
+            Edit(e, so =>
+            {
+                Set(so, "skinColor", skin);
+                Set(so, "shirtColor", shirt);
+                Set(so, "pantsColor", pants);
+                Set(so, "girth", girth);
+                Set(so, "hunch", hunch);
+                Set(so, "heldProp", prop);
+            });
         }
 
         private static (string, object)[] Concat((string, object)[] a, params (string, object)[] b)
@@ -321,7 +404,8 @@ namespace ZombieDice.EditorTools
             return prefab.GetComponent<ItemPickup>();
         }
 
-        private GameObject BuildProjectilePrefab(string name, PrimitiveType shape, Vector3 scale, Color color, ProjectileEffect effect, bool impact, float noise)
+        private GameObject BuildProjectilePrefab(string name, PrimitiveType shape, Vector3 scale, Color color, ProjectileEffect effect, bool impact, float noise,
+            SoundId impactSound = SoundId.GlassBreak)
         {
             var go = GameObject.CreatePrimitive(shape);
             go.name = name;
@@ -336,6 +420,7 @@ namespace ZombieDice.EditorTools
                 Set(so, "effect", effect);
                 Set(so, "detonateOnImpact", impact);
                 Set(so, "noiseRadius", noise);
+                Set(so, "impactSound", impactSound);
             });
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, $"{PrefabDir}/{name}.prefab");
@@ -478,6 +563,7 @@ namespace ZombieDice.EditorTools
                 Set(so, "volume", volume);
                 Set(so, "worldColor", color);
                 Set(so, "scoreValue", score);
+                Set(so, "icon", IconFor(file));
                 foreach (var (key, value) in extra) Set(so, key, value);
             });
             return item;
@@ -496,6 +582,7 @@ namespace ZombieDice.EditorTools
                 Set(so, "volume", volume);
                 Set(so, "worldColor", color);
                 Set(so, "scoreValue", score);
+                Set(so, "icon", IconFor(file));
                 Set(so, "weaponType", type);
                 Set(so, "damage", damage);
                 Set(so, "range", range);

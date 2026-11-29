@@ -7,7 +7,7 @@ namespace ZombieDice
     /// 수납장, 냉장고, 무기고 등. 처음 열 때 내용물 생성 (고정 아이템 + 루트 테이블).
     /// 시간 제한이 있으면 그 시간 이후엔 "누군가 털어간" 빈 상자가 된다 (경찰서, 사격장).
     /// </summary>
-    public class LootContainer : MonoBehaviour, IInteractable
+    public class LootContainer : MonoBehaviour, IInteractable, ISaveable
     {
         [Header("내용물")]
         [SerializeField] private string containerName = "수납장";
@@ -38,6 +38,7 @@ namespace ZombieDice
 
         public void Interact(PlayerContext ctx)
         {
+            Fx.Play(SoundId.Pickup, transform.position, 0.6f);
             if (!generated) Generate();
 
             if (contents.Count == 0)
@@ -84,5 +85,53 @@ namespace ZombieDice
         {
             if (visual != null) ColorUtil.SetColor(visual, emptyColor);
         }
+
+        #region 저장
+
+        [System.Serializable]
+        private class State
+        {
+            public bool generated;
+            public List<string> items = new List<string>();
+            public List<int> counts = new List<int>();
+        }
+
+        // 내용물 아이템은 GameDatabase 없이 이름으로 찾기 위해 생성 후보(고정 + 루트 테이블)에서 검색
+        private ItemData FindCandidate(string id)
+        {
+            foreach (var s in fixedItems) if (s != null && s.item != null && s.item.name == id) return s.item;
+            if (lootTable != null)
+                foreach (var e in lootTable.Entries) if (e.item != null && e.item.name == id) return e.item;
+            return null;
+        }
+
+        public string SaveKey => SaveId.KeyFor(this);
+
+        public string CaptureState()
+        {
+            var s = new State { generated = generated };
+            foreach (var c in contents)
+            {
+                if (c.item == null) continue;
+                s.items.Add(c.item.name);
+                s.counts.Add(c.count);
+            }
+            return JsonUtility.ToJson(s);
+        }
+
+        public void RestoreState(string json)
+        {
+            var s = JsonUtility.FromJson<State>(json);
+            generated = s.generated;
+            contents.Clear();
+            for (int i = 0; i < s.items.Count && i < s.counts.Count; i++)
+            {
+                var item = FindCandidate(s.items[i]);
+                if (item != null) contents.Add(new ItemStack(item, s.counts[i]));
+            }
+            if (IsEmpty) MarkEmpty();
+        }
+
+        #endregion
     }
 }

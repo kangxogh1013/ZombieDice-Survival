@@ -53,6 +53,7 @@ namespace ZombieDice.EditorTools
             sun.shadows = LightShadows.Soft;
             sunGO.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
             RenderSettings.ambientMode = AmbientMode.Flat;
+            BuildSky();
 
             levelRoot = new GameObject("Level (NavMesh)").transform;
             propsRoot = new GameObject("Props").transform;
@@ -90,13 +91,18 @@ namespace ZombieDice.EditorTools
             BuildShelter();
             BuildExtraHouses();
             BuildSigns();
+            BuildStreets();
+            FurnishAll();
             PlaceStreetZombies();
 
             BakeNavMesh();
             BuildDirector(systems, player.transform);
             var creation = BuildCharacterCreation(systems, ctx);
             BuildIntro(systems, ctx, creation);
-            BuildUI(ctx);
+            var save = BuildSystemsV3(systems, ctx);
+            var canvas = BuildUI(ctx);
+            BuildMenusAndHud(canvas, ctx, creation, save);
+            AssignSaveIds();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AddSceneToBuildSettings(ScenePath);
@@ -125,6 +131,7 @@ namespace ZombieDice.EditorTools
             go.transform.SetPositionAndRotation(center + Vector3.up * 0.01f, Quaternion.Euler(0f, yaw, 0f));
             go.transform.localScale = new Vector3(width, 0.02f, length);
             go.GetComponent<Renderer>().sharedMaterial = db.road;
+            FitUV(go, 8f); // 가로 8m = 텍스처 1장 (차선이 도로 폭에 맞음)
 
             var road = go.AddComponent<MapRoad>();
             Edit(road, so =>
@@ -190,10 +197,9 @@ namespace ZombieDice.EditorTools
         private void BuildApartment(VaccineQuest quest, MapMarker shelterMarker)
         {
             // 플레이어 집
-            var home = BuildRoom("Apt_Home", "우리 집", new Color(0.6f, 0.8f, 1f), new Vector3(-10f, 0f, 0f), 8f, 8f, Side.South, revealed: true);
+            var home = BuildRoom("Apt_Home", "성안 아파트 (우리 집)", new Color(0.6f, 0.8f, 1f), new Vector3(-10f, 0f, 0f), 8f, 8f, Side.South, revealed: true, style: RoomStyle.Home, roof: false);
             CreateDoor(home, DoorLock.None, "Home", "현관문");
 
-            Box("TV", home.root, new Vector3(-10f, 1f, 3.6f), new Vector3(2f, 1.1f, 0.15f), db.tv);
             Box("Counter", home.root, new Vector3(-12.6f, 0.4f, 1.5f), new Vector3(1.4f, 0.8f, 3f), db.prop);
 
             // 기획: 식칼, 망치, 옷걸이 봉, 수건+테이프(방어구 제작), 식량, 라이터, 손전등, 가방
@@ -211,7 +217,7 @@ namespace ZombieDice.EditorTools
                 (db.lighter, 1), (db.flashlight, 1), (db.bandage, 2), (db.tape, 1), (db.cloth, 1));
 
             // 이웃집 A: 문고리 잠김 + 집주인 (조우: 싸움 / 회피)
-            var aptA = BuildRoom("Apt_NeighborA", "옆집", new Color(0.75f, 0.7f, 0.6f), new Vector3(0f, 0f, 0f), 8f, 8f, Side.South);
+            var aptA = BuildRoom("Apt_NeighborA", "옆집", new Color(0.75f, 0.7f, 0.6f), new Vector3(0f, 0f, 0f), 8f, 8f, Side.South, style: RoomStyle.Home, roof: false);
             CreateDoor(aptA, DoorLock.Handle, "NeighborA", "옆집 문");
             var owner = PlaceEnemy(db.hOwner, new Vector3(0f, 0f, 1.8f), 180f, false, 2f);
             Container("수납장", new Vector3(2.9f, 0.5f, 2.9f), new Vector3(1.2f, 1f, 0.8f), db.prop, db.lootHome, 0f);
@@ -229,7 +235,7 @@ namespace ZombieDice.EditorTools
             });
 
             // 이웃집 B: 문고리 잠김, 해머, 라디오 (대피소 위치 + 연구소 단서), 시체
-            var aptB = BuildRoom("Apt_NeighborB", "옆옆집", new Color(0.75f, 0.7f, 0.6f), new Vector3(10f, 0f, 0f), 8f, 8f, Side.South);
+            var aptB = BuildRoom("Apt_NeighborB", "옆옆집", new Color(0.75f, 0.7f, 0.6f), new Vector3(10f, 0f, 0f), 8f, 8f, Side.South, style: RoomStyle.Home, roof: false);
             CreateDoor(aptB, DoorLock.Handle, "NeighborB", "옆옆집 문");
             Container("옷장", new Vector3(12.9f, 0.9f, 2.6f), new Vector3(0.8f, 1.8f, 1.6f), db.prop, db.lootHome, 0f);
             Container("주방 찬장", new Vector3(7.1f, 0.5f, 2.9f), new Vector3(1.4f, 1f, 0.8f), db.prop, db.lootHome, 0f);
@@ -241,11 +247,13 @@ namespace ZombieDice.EditorTools
                 "...임시 대피소는 남부로 동쪽 끝 구 체육관입니다... 국립 바이러스 연구소 연구원 일부가 연구단지로 쪽에 남아 백신을... (잡음)",
                 "대피소: 남부로 동쪽 끝 구 체육관. 연구원들이 연구단지로 쪽 연구소에 남아 있다",
                 quest, "lab_road", shelterMarker, "지도[M]에 대피소 위치가 표시되었다");
+
+            BuildApartmentUpper(quest);
         }
 
         private void BuildStore(VaccineQuest quest)
         {
-            var store = BuildRoom("ConvenienceStore", "편의점", new Color(1f, 0.75f, 0.3f), new Vector3(0f, 0f, -24f), 16f, 10f, Side.North);
+            var store = BuildRoom("ConvenienceStore", "편의점", new Color(1f, 0.75f, 0.3f), new Vector3(0f, 0f, -24f), 16f, 10f, Side.North, style: RoomStyle.Store);
             CreateDoor(store, DoorLock.None, "Store", "편의점 문");
 
             Container("식품 진열대 A", new Vector3(-5f, 0.6f, -25f), new Vector3(1f, 1.2f, 5f), db.prop, db.lootMart, 0f);
@@ -283,11 +291,11 @@ namespace ZombieDice.EditorTools
 
         private void BuildPoliceStation(VaccineQuest quest, MapMarker shelterMarker)
         {
-            var ps = BuildRoom("PoliceStation", "경찰서", new Color(0.4f, 0.55f, 1f), new Vector3(45f, 0f, 25f), 16f, 12f, Side.West);
+            var ps = BuildRoom("PoliceStation", "경찰서", new Color(0.4f, 0.55f, 1f), new Vector3(45f, 0f, 25f), 16f, 12f, Side.West, style: RoomStyle.Police);
             CreateDoor(ps, DoorLock.None, "Police", "경찰서 정문");
 
             // 무기고: 안쪽 방, 철문 (빠루 또는 열쇠)
-            var armory = BuildRoom("Armory", null, Color.clear, new Vector3(49.5f, 0f, 27.5f), 5f, 5f, Side.West);
+            var armory = BuildRoom("Armory", null, Color.clear, new Vector3(49.5f, 0f, 27.5f), 5f, 5f, Side.West, style: RoomStyle.Armory, roof: false);
             var steel = CreateDoor(armory, DoorLock.Steel, "Armory", "무기고 철문");
             Edit(steel, so => Set(so, "keyItem", db.armoryKey));
 
@@ -320,7 +328,7 @@ namespace ZombieDice.EditorTools
 
         private void BuildGunShop()
         {
-            var shop = BuildRoom("GunShop", "총포상", new Color(1f, 0.5f, 0.3f), new Vector3(45f, 0f, -30f), 10f, 8f, Side.West);
+            var shop = BuildRoom("GunShop", "총포상", new Color(1f, 0.5f, 0.3f), new Vector3(45f, 0f, -30f), 10f, 8f, Side.West, style: RoomStyle.GunShop);
             CreateDoor(shop, DoorLock.None, "GunShop", "총포상 문");
 
             Box("ShopCounter", shop.root, new Vector3(46f, 0.5f, -30f), new Vector3(0.8f, 1f, 5f), db.prop);
@@ -357,7 +365,7 @@ namespace ZombieDice.EditorTools
 
         private void BuildShootingRange()
         {
-            var range = BuildRoom("ShootingRange", "사격장", new Color(1f, 0.85f, 0.4f), new Vector3(-45f, 0f, -30f), 18f, 10f, Side.East);
+            var range = BuildRoom("ShootingRange", "사격장", new Color(1f, 0.85f, 0.4f), new Vector3(-45f, 0f, -30f), 18f, 10f, Side.East, style: RoomStyle.Range);
             CreateDoor(range, DoorLock.None, "Range", "사격장 문");
 
             // 기획: 권총(M10), 샷건(870), AK-47 / 권총 3번 장전분(18), 샷건 32발, AK 6탄창(180). 20분 지나면 없음
@@ -375,7 +383,7 @@ namespace ZombieDice.EditorTools
 
         private void BuildHospital()
         {
-            var hos = BuildRoom("Hospital", "병원", new Color(1f, 0.45f, 0.45f), new Vector3(-45f, 0f, 30f), 18f, 14f, Side.East);
+            var hos = BuildRoom("Hospital", "병원", new Color(1f, 0.45f, 0.45f), new Vector3(-45f, 0f, 30f), 18f, 14f, Side.East, style: RoomStyle.Hospital);
             CreateDoor(hos, DoorLock.None, "Hospital", "병원 문");
 
             Container("약품 선반 A", new Vector3(-52.5f, 0.8f, 35.5f), new Vector3(2f, 1.6f, 1f), db.prop, db.lootHospital, 0f);
@@ -397,7 +405,7 @@ namespace ZombieDice.EditorTools
 
         private void BuildLab(VaccineQuest quest, PlayerContext player)
         {
-            var lab = BuildRoom("ResearchLab", "국립 바이러스 연구소", new Color(0.3f, 1f, 0.9f), new Vector3(0f, 0f, 75f), 20f, 14f, Side.South, 2f, matOverride: db.lab);
+            var lab = BuildRoom("ResearchLab", "국립 바이러스 연구소", new Color(0.3f, 1f, 0.9f), new Vector3(0f, 0f, 75f), 20f, 14f, Side.South, 2f, matOverride: db.lab, style: RoomStyle.Lab);
             CreateDoor(lab, DoorLock.None, "Lab", "연구소 정문");
 
             // 2개 이상 단서를 모으면 표시되는 추정 구역 (실제 위치에서 조금 어긋나게)
@@ -448,7 +456,7 @@ namespace ZombieDice.EditorTools
         private void BuildShelter()
         {
             // 구 체육관: 서쪽 정문은 닫혀 있고, 정문 앞 구역에서 개방 시간에 탈출
-            var gym = BuildRoom("Shelter_OldGym", "구 체육관 (대피소)", new Color(0.3f, 0.9f, 0.4f), new Vector3(92f, 0f, -60f), 14f, 14f, Side.West, 4f);
+            var gym = BuildRoom("Shelter_OldGym", "구 체육관 (대피소)", new Color(0.3f, 0.9f, 0.4f), new Vector3(92f, 0f, -60f), 14f, 14f, Side.West, 4f, height: 5f, style: RoomStyle.Gym);
             Box("ShelterGate", gym.root, gym.doorPos + Vector3.up * 1.15f, new Vector3(0.3f, 2.3f, 4f), db.shelter);
 
             var zone = Zone<ShelterZone>("ShelterZone (정문 앞)", gym.Outside(2f) + Vector3.up, new Vector3(4f, 2f, 6f));
@@ -458,17 +466,17 @@ namespace ZombieDice.EditorTools
         private void BuildExtraHouses()
         {
             // 반복 플레이용 랜덤 아이템 집
-            var hA = BuildRoom("House_A", "주택", new Color(0.8f, 0.75f, 0.65f), new Vector3(-60f, 0f, -48f), 8f, 8f, Side.South);
+            var hA = BuildRoom("House_A", "주택", new Color(0.8f, 0.75f, 0.65f), new Vector3(-60f, 0f, -48f), 8f, 8f, Side.South, style: RoomStyle.House);
             CreateDoor(hA, DoorLock.Handle, "HouseA", "주택 문");
             RandomSpot(new Vector3(-62f, 0f, -46f), db.lootHome, 0.8f, 2);
             RandomSpot(new Vector3(-58f, 0f, -50f), db.lootHome, 0.6f, 1);
 
-            var hB = BuildRoom("House_B", "주택", new Color(0.8f, 0.75f, 0.65f), new Vector3(40f, 0f, 63f), 8f, 8f, Side.South);
+            var hB = BuildRoom("House_B", "주택", new Color(0.8f, 0.75f, 0.65f), new Vector3(40f, 0f, 63f), 8f, 8f, Side.South, style: RoomStyle.House);
             CreateDoor(hB, DoorLock.None, "HouseB", "주택 문");
             RandomSpot(new Vector3(38f, 0f, 65f), db.lootHome, 0.8f, 2);
             Corpse(new Vector3(42f, 0f, 61f), "주택 안의 시체");
 
-            var shop = BuildRoom("Shop_C", "상가", new Color(0.85f, 0.8f, 0.6f), new Vector3(60f, 0f, -2f), 10f, 8f, Side.South);
+            var shop = BuildRoom("Shop_C", "상가", new Color(0.85f, 0.8f, 0.6f), new Vector3(60f, 0f, -2f), 10f, 8f, Side.South, style: RoomStyle.Shop);
             CreateDoor(shop, DoorLock.Handle, "ShopC", "상가 문");
             RandomSpot(new Vector3(58f, 0f, 0f), db.lootMart, 0.8f, 2);
             RandomSpot(new Vector3(62f, 0f, 0f), db.lootStreet, 0.7f, 2);
@@ -530,7 +538,7 @@ namespace ZombieDice.EditorTools
             var camGO = new GameObject("PlayerCamera") { tag = "MainCamera" };
             camGO.transform.SetParent(pivot, false);
             var cam = camGO.AddComponent<Camera>();
-            cam.nearClipPlane = 0.05f;
+            cam.nearClipPlane = 0.03f;
             cam.fieldOfView = 75f;
             camGO.AddComponent<AudioListener>();
 
@@ -544,14 +552,37 @@ namespace ZombieDice.EditorTools
             flash.intensity = 3f;
             flash.enabled = false;
 
-            var vm = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            vm.name = "ViewModel";
-            DestroyImmediate(vm.GetComponent<Collider>());
-            vm.transform.SetParent(camGO.transform, false);
-            vm.transform.localPosition = new Vector3(0.3f, -0.25f, 0.55f);
-            vm.transform.localScale = new Vector3(0.07f, 0.07f, 0.4f);
-            var vmRenderer = vm.GetComponent<Renderer>();
-            vmRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            // 카메라 연출 (흔들림, 반동, 머리 흔들림)
+            var camFx = camGO.AddComponent<CameraFx>();
+            Edit(camFx, so => Set(so, "ctx", ctx));
+
+            // 1인칭 손 + 무기 (절차적 모델 / 교체 슬롯)
+            var vmGO = new GameObject("ViewModel");
+            vmGO.transform.SetParent(camGO.transform, false);
+            var muzzleLightGO = new GameObject("MuzzleLight");
+            muzzleLightGO.transform.SetParent(vmGO.transform, false);
+            var muzzleLight = muzzleLightGO.AddComponent<Light>();
+            muzzleLight.type = LightType.Point;
+            muzzleLight.range = 8f;
+            muzzleLight.intensity = 3f;
+            muzzleLight.color = new Color(1f, 0.75f, 0.4f);
+            muzzleLight.enabled = false;
+            var vmc = vmGO.AddComponent<ViewModelController>();
+            Edit(vmc, so =>
+            {
+                Set(so, "ctx", ctx);
+                Set(so, "muzzleLight", muzzleLight);
+                var m = so.FindProperty("materials");
+                Rel(m, "metal", db.metalMat);
+                Rel(m, "darkMetal", db.gunMetal);
+                Rel(m, "wood", db.gunWood);
+                Rel(m, "skin", db.skin);
+                Rel(m, "sleeve", db.gear);
+                Rel(m, "grip", db.tire);
+                Rel(m, "red", db.red);
+                Rel(m, "glass", db.glass);
+                Rel(m, "cloth", db.clothMat);
+            });
 
             Edit(ctx, so =>
             {
@@ -561,12 +592,7 @@ namespace ZombieDice.EditorTools
             Edit(motor, so => Set(so, "cameraPivot", pivot));
             Edit(stats, so => Set(so, "vaccineItem", db.vaccine));
             Edit(inv, so => Set(so, "pickupPrefab", db.pickupPrefab));
-            Edit(combat, so =>
-            {
-                Set(so, "viewModel", vm.transform);
-                Set(so, "viewModelRenderer", vmRenderer);
-                Set(so, "audioSource", audio);
-            });
+            Edit(combat, so => Set(so, "audioSource", audio));
             Edit(view, so => Set(so, "flashlight", flash));
 
             var recipes = new[] { db.rTowelArmor, db.rMolotov, db.rQuietHammer, db.rFirstAidKit };
@@ -672,7 +698,7 @@ namespace ZombieDice.EditorTools
 
         private static readonly Vector2 Center = new Vector2(0.5f, 0.5f);
 
-        private void BuildUI(PlayerContext player)
+        private GameObject BuildUI(PlayerContext player)
         {
             var canvasGO = new GameObject("UI", typeof(RectTransform));
             var canvas = canvasGO.AddComponent<Canvas>();
@@ -686,15 +712,15 @@ namespace ZombieDice.EditorTools
 
             // HUD
             var vignette = Panel(t, "Vignette", Vector2.zero, Vector2.one, Center, Vector2.zero, Vector2.zero, new Color(1f, 1f, 1f, 0f));
-            MakeText(t, "Crosshair", Center, Center, Vector2.zero, new Vector2(60f, 60f), 36f, TextAlignmentOptions.Center, "+");
 
             var objective = MakeText(t, "Objective", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30f, -25f), new Vector2(1000f, 60f), 26f, TextAlignmentOptions.TopLeft);
             var time = MakeText(t, "Time", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(800f, 40f), 26f, TextAlignmentOptions.Top);
             Panel(t, "StatusBG", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(20f, -80f), new Vector2(580f, 250f), new Color(0f, 0f, 0f, 0.25f));
             var status = MakeText(t, "Status", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30f, -90f), new Vector2(560f, 240f), 23f, TextAlignmentOptions.TopLeft);
             var message = MakeText(t, "Messages", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-30f, -80f), new Vector2(800f, 340f), 22f, TextAlignmentOptions.TopRight);
-            Panel(t, "StatsBG", Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(20f, 20f), new Vector2(620f, 290f), new Color(0f, 0f, 0f, 0.35f));
-            var stats = MakeText(t, "Stats", Vector2.zero, Vector2.zero, new Vector2(30f, 30f), new Vector2(600f, 270f), 24f, TextAlignmentOptions.BottomLeft);
+            // 체력 막대(HUDBars)와 신체 도식은 BuildMenusAndHud 에서 아래쪽에 만든다
+            Panel(t, "StatsBG", Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(150f, 190f), new Vector2(520f, 120f), new Color(0f, 0f, 0f, 0.35f));
+            var stats = MakeText(t, "Stats", Vector2.zero, Vector2.zero, new Vector2(160f, 198f), new Vector2(500f, 105f), 22f, TextAlignmentOptions.BottomLeft);
             var weapon = MakeText(t, "Weapon", new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-30f, 30f), new Vector2(800f, 200f), 28f, TextAlignmentOptions.BottomRight);
             var prompt = MakeText(t, "Prompt", Center, new Vector2(0.5f, 1f), new Vector2(0f, -60f), new Vector2(1100f, 50f), 28f, TextAlignmentOptions.Top);
             var subtitle = MakeText(t, "Subtitle", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 220f), new Vector2(1500f, 220f), 32f, TextAlignmentOptions.Bottom);
@@ -713,6 +739,7 @@ namespace ZombieDice.EditorTools
                 Set(so, "messageText", message);
                 Set(so, "subtitleText", subtitle);
                 Set(so, "vignette", vignette);
+                Set(so, "showBarsAsText", false);
             });
 
             // 주사위 팝업
@@ -729,10 +756,10 @@ namespace ZombieDice.EditorTools
             });
 
             // 선택지 패널
-            var choiceBG = Panel(t, "ChoicePanel", Center, Center, Center, Vector2.zero, new Vector2(1100f, 680f), new Color(0.05f, 0.05f, 0.07f, 0.94f));
+            var choiceBG = Panel(t, "ChoicePanel", Center, Center, Center, Vector2.zero, new Vector2(1100f, 860f), new Color(0.05f, 0.05f, 0.07f, 0.94f));
             var cTitle = MakeText(choiceBG.transform, "Title", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -25f), new Vector2(1040f, 60f), 38f, TextAlignmentOptions.Top);
-            var cBody = MakeText(choiceBG.transform, "Body", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -95f), new Vector2(1040f, 210f), 24f, TextAlignmentOptions.TopLeft);
-            var cOpts = MakeText(choiceBG.transform, "Options", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -320f), new Vector2(1040f, 340f), 26f, TextAlignmentOptions.TopLeft);
+            var cBody = MakeText(choiceBG.transform, "Body", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -95f), new Vector2(1040f, 230f), 24f, TextAlignmentOptions.TopLeft);
+            var cOpts = MakeText(choiceBG.transform, "Options", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -340f), new Vector2(1040f, 490f), 26f, TextAlignmentOptions.TopLeft);
             var choice = canvasGO.AddComponent<ChoicePromptUI>();
             Edit(choice, so =>
             {
@@ -746,8 +773,8 @@ namespace ZombieDice.EditorTools
 
             // 인벤토리
             var invBG = Panel(t, "InventoryPanel", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(40f, 0f), new Vector2(1140f, 780f), new Color(0.04f, 0.05f, 0.06f, 0.9f));
-            var invList = MakeText(invBG.transform, "List", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30f, -30f), new Vector2(600f, 720f), 26f, TextAlignmentOptions.TopLeft);
-            var invDetail = MakeText(invBG.transform, "Detail", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(660f, -30f), new Vector2(450f, 720f), 24f, TextAlignmentOptions.TopLeft);
+            var invList = MakeText(invBG.transform, "List", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30f, -25f), new Vector2(620f, 90f), 24f, TextAlignmentOptions.TopLeft);
+            var invDetail = MakeText(invBG.transform, "Detail", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(680f, -190f), new Vector2(430f, 470f), 23f, TextAlignmentOptions.TopLeft);
             var invUI = canvasGO.AddComponent<InventoryUI>();
             Edit(invUI, so =>
             {
@@ -789,7 +816,7 @@ namespace ZombieDice.EditorTools
             // 결과창
             var resBG = Panel(t, "ResultsPanel", Vector2.zero, Vector2.one, Center, Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.88f));
             var resTitle = MakeText(resBG.transform, "Title", Center, Center, new Vector2(0f, 260f), new Vector2(1600f, 100f), 56f, TextAlignmentOptions.Center);
-            var resBody = MakeText(resBG.transform, "Body", Center, Center, new Vector2(0f, -60f), new Vector2(1100f, 560f), 32f, TextAlignmentOptions.Center);
+            var resBody = MakeText(resBG.transform, "Body", Center, Center, new Vector2(0f, -20f), new Vector2(1100f, 520f), 30f, TextAlignmentOptions.Center);
             var res = canvasGO.AddComponent<ResultsUI>();
             Edit(res, so =>
             {
@@ -797,6 +824,7 @@ namespace ZombieDice.EditorTools
                 Set(so, "titleText", resTitle);
                 Set(so, "bodyText", resBody);
             });
+            return canvasGO;
         }
 
         private TMP_Text MakeText(Transform parent, string name, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size, float fontSize, TextAlignmentOptions align, string initial = "")
@@ -841,17 +869,18 @@ namespace ZombieDice.EditorTools
 
         /// <summary>벽/바닥 방 생성. mapName 이 있으면 지도 건물(MapBuilding)로 등록</summary>
         private Room BuildRoom(string name, string mapName, Color mapColor, Vector3 center, float width, float depth, Side doorSide,
-            float doorWidth = 1.6f, float height = 3f, bool revealed = false, Material matOverride = null)
+            float doorWidth = 1.6f, float height = 3f, bool revealed = false, Material matOverride = null,
+            RoomStyle style = RoomStyle.House, bool roof = true)
         {
             const float t = 0.2f;   // 벽 두께
             const float doorH = 2.3f;
-            var wallMat = matOverride != null ? matOverride : db.wall;
+            var wallMat = matOverride != null ? matOverride : WallFor(db, style);
 
             var root = new GameObject(name).transform;
             root.SetParent(levelRoot);
             root.position = center;
 
-            Box("Floor", root, center + Vector3.up * 0.02f, new Vector3(width, 0.04f, depth), db.floor);
+            Box("Floor", root, center + Vector3.up * 0.02f, new Vector3(width, 0.04f, depth), FloorFor(db, style));
 
             foreach (Side s in Enum.GetValues(typeof(Side)))
             {
@@ -890,7 +919,10 @@ namespace ZombieDice.EditorTools
             }
 
             Vector3 doorPos = center + Normal(doorSide) * ((doorSide == Side.North || doorSide == Side.South ? depth : width) * 0.5f);
-            return new Room { root = root, center = center, doorPos = doorPos, outward = Normal(doorSide), side = doorSide, doorWidth = doorWidth };
+            var room = new Room { root = root, center = center, doorPos = doorPos, outward = Normal(doorSide), side = doorSide, doorWidth = doorWidth };
+            // 지붕, 창문, 천장 조명 (일부는 고장나서 깜빡임)
+            DressRoom(room, width, depth, height, roof, !string.IsNullOrEmpty(mapName) || style == RoomStyle.Home, true, UnityEngine.Random.value < 0.25f);
+            return room;
         }
 
         private static Vector3 Normal(Side s)
@@ -924,6 +956,14 @@ namespace ZombieDice.EditorTools
             panel.transform.localScale = new Vector3(room.doorWidth - 0.05f, 2.24f, lockType == DoorLock.Steel ? 0.12f : 0.08f);
             panel.GetComponent<Renderer>().sharedMaterial =
                 lockType == DoorLock.Steel ? db.steelDoor : lockType == DoorLock.Handle ? db.doorLocked : db.door;
+
+            var knob = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            knob.name = "Knob";
+            DestroyImmediate(knob.GetComponent<Collider>());
+            knob.transform.SetParent(panel.transform, false);
+            knob.transform.localPosition = new Vector3(0.4f, -0.02f, 0f);
+            knob.transform.localScale = new Vector3(0.05f, 0.04f, 1.6f);
+            knob.GetComponent<Renderer>().sharedMaterial = db.metalMat;
 
             // 닫힌 문은 좀비 길찾기를 막는다
             var obstacle = panel.AddComponent<NavMeshObstacle>();
@@ -1004,13 +1044,7 @@ namespace ZombieDice.EditorTools
 
         private void Corpse(Vector3 pos, string reason)
         {
-            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            body.name = "Corpse";
-            DestroyImmediate(body.GetComponent<Collider>());
-            body.transform.SetParent(propsRoot);
-            body.transform.SetPositionAndRotation(pos + Vector3.up * 0.25f, Quaternion.Euler(90f, UnityEngine.Random.Range(0f, 360f), 0f));
-            body.transform.localScale = new Vector3(0.6f, 0.85f, 0.45f);
-            body.GetComponent<Renderer>().sharedMaterial = db.corpse;
+            CorpseModel(pos);
 
             var fear = Zone<FearTrigger>("FearTrigger_Corpse", pos + Vector3.up, new Vector3(6f, 2f, 6f));
             Edit(fear, so => Set(so, "reason", reason));
@@ -1084,6 +1118,7 @@ namespace ZombieDice.EditorTools
             go.transform.position = center;
             go.transform.localScale = size;
             go.GetComponent<Renderer>().sharedMaterial = mat;
+            FitUV(go, 2f); // 텍스처가 크기에 맞춰 반복 (2m = 1장)
             return go;
         }
 

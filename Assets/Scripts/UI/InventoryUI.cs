@@ -1,11 +1,14 @@
+using System.Collections.Generic;
 using System.Text;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace ZombieDice
 {
     /// <summary>
     /// [Tab] 인벤토리. 위/아래 화살표 또는 휠로 선택, [E] 사용/장착, [X] 버리기.
+    /// 마우스: 칸 클릭 = 선택, 더블 클릭 = 사용/장착, 오른쪽 클릭 = 버리기, 아래 버튼 사용 가능.
     /// 열려 있어도 시간은 흐른다 (이동 가능, 시점/공격 불가).
     /// </summary>
     public class InventoryUI : MonoBehaviour
@@ -14,6 +17,16 @@ namespace ZombieDice
         [SerializeField] private GameObject panel;
         [SerializeField] private TMP_Text listText;
         [SerializeField] private TMP_Text detailText;
+
+        [Header("아이콘 격자 (비우면 글자 목록만)")]
+        [SerializeField] private RectTransform grid;
+        [SerializeField] private InventorySlotUI slotTemplate;
+        [SerializeField] private Image detailIcon;
+        [SerializeField] private Button useButton;
+        [SerializeField] private Button dropButton;
+        [SerializeField] private TMP_Text useButtonLabel;
+
+        private readonly List<InventorySlotUI> slots = new List<InventorySlotUI>();
 
         private readonly StringBuilder sb = new StringBuilder(512);
         private PlayerInputHandler input;
@@ -26,6 +39,9 @@ namespace ZombieDice
             if (panel != null) panel.SetActive(false);
             input = player.Input;
             inventory = player.Inventory;
+            if (slotTemplate != null) slotTemplate.gameObject.SetActive(false);
+            if (useButton != null) useButton.onClick.AddListener(UseSelected);
+            if (dropButton != null) dropButton.onClick.AddListener(DropSelected);
         }
 
         private void OnEnable()
@@ -52,6 +68,7 @@ namespace ZombieDice
 
             open = !open;
             panel.SetActive(open);
+            Fx.Play2D(SoundId.UIOpen, 0.5f);
             if (open) player.PushUIBlock();
             else player.PopUIBlock();
             Redraw();
@@ -88,6 +105,16 @@ namespace ZombieDice
             sb.Append("<b>가방</b>   용량 ").Append(inventory.CurrentVolume.ToString("0.#")).Append(" / ").Append(inventory.Capacity.ToString("0"));
             sb.Append("   무게 ").Append(inventory.CurrentWeight.ToString("0.0")).Append(" kg\n\n");
 
+            if (grid != null && slotTemplate != null)
+            {
+                RedrawGrid(stacks);
+                sb.Append(stacks.Count == 0 ? "  (비어 있음)\n" : "");
+                sb.Append("<size=75%>클릭 선택 / 더블 클릭 사용 / 오른쪽 클릭 버리기   [E] 사용  [X] 버리기  [Tab] 닫기</size>");
+                listText.SetText(sb);
+                DrawDetail(stacks.Count > 0 ? stacks[selected].item : null);
+                return;
+            }
+
             if (stacks.Count == 0) sb.Append("  (비어 있음)\n");
             for (int i = 0; i < stacks.Count; i++)
             {
@@ -103,6 +130,41 @@ namespace ZombieDice
             listText.SetText(sb);
 
             DrawDetail(stacks.Count > 0 ? stacks[selected].item : null);
+        }
+
+        private void RedrawGrid(IReadOnlyList<ItemStack> stacks)
+        {
+            while (slots.Count < stacks.Count)
+            {
+                var slot = Instantiate(slotTemplate, grid);
+                slot.Init(SelectIndex, UseIndex, DropIndex, null);
+                slots.Add(slot);
+            }
+            for (int i = 0; i < slots.Count; i++)
+            {
+                bool active = i < stacks.Count;
+                if (slots[i].gameObject.activeSelf != active) slots[i].gameObject.SetActive(active);
+                if (active) slots[i].Bind(i, stacks[i], i == selected, IsEquipped(stacks[i].item));
+            }
+        }
+
+        private void SelectIndex(int index)
+        {
+            if (selected == index) return;
+            selected = index;
+            Redraw();
+        }
+
+        private void UseIndex(int index)
+        {
+            selected = index;
+            UseSelected();
+        }
+
+        private void DropIndex(int index)
+        {
+            selected = index;
+            DropSelected();
         }
 
         private static string StyleText(AttackStyle s)
@@ -127,6 +189,19 @@ namespace ZombieDice
             }
         }
 
+        private string UseLabel(ItemData item)
+        {
+            switch (item.Category)
+            {
+                case ItemCategory.Food: return "먹기";
+                case ItemCategory.Medical: return "치료";
+                case ItemCategory.Weapon: return item == inventory.EquippedWeapon ? "장착 중" : "장착";
+                case ItemCategory.Armor: return IsEquipped(item) ? "벗기" : "착용";
+                case ItemCategory.Bag: return "메기";
+                default: return "살펴보기";
+            }
+        }
+
         private bool IsEquipped(ItemData item)
         {
             return item == inventory.EquippedWeapon || item == inventory.EquippedBag
@@ -135,6 +210,14 @@ namespace ZombieDice
 
         private void DrawDetail(ItemData item)
         {
+            if (detailIcon != null)
+            {
+                detailIcon.sprite = item != null ? item.Icon : null;
+                detailIcon.enabled = item != null && item.Icon != null;
+            }
+            if (useButton != null) useButton.interactable = item != null;
+            if (dropButton != null) dropButton.interactable = item != null;
+            if (useButtonLabel != null) useButtonLabel.text = item == null ? "사용" : UseLabel(item);
             if (detailText == null) return;
             sb.Clear();
             if (item != null)

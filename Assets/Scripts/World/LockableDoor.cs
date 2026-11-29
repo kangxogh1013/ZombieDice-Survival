@@ -14,7 +14,7 @@ namespace ZombieDice
     /// 4 이상 조용히 / 3 이하 큰 소리 -> 좀비가 몰려온다.
     /// 보정: 힘, 조용한 도구(+1), 근처에 좀비가 있으면 -1
     /// </summary>
-    public class LockableDoor : MonoBehaviour, IInteractable
+    public class LockableDoor : MonoBehaviour, IInteractable, ISaveable
     {
         [Header("구조")]
         [Tooltip("회전시킬 경첩 Transform")]
@@ -100,7 +100,11 @@ namespace ZombieDice
 
         public void Interact(PlayerContext ctx)
         {
-            if (lockType == DoorLock.None) isOpen = !isOpen;
+            if (lockType == DoorLock.None)
+            {
+                isOpen = !isOpen;
+                Fx.Play(SoundId.DoorOpen, transform.position, 0.7f);
+            }
             else TryBreak(ctx);
         }
 
@@ -119,6 +123,7 @@ namespace ZombieDice
             bool usable = lockType == DoorLock.Steel ? w != null && w.CanPry : w != null && w.DoorBreakPower > 0;
             if (!usable)
             {
+                Fx.Play(SoundId.DoorLocked, transform.position, 0.8f);
                 GameEvents.Message(lockType == DoorLock.Steel ? "철문은 빠루로만 비틀 수 있다" : "부술 도구가 없다");
                 return false;
             }
@@ -127,6 +132,9 @@ namespace ZombieDice
             ctx.Stats.ConsumeStamina(hitStaminaCost);
             ctx.Combat.PlaySwing(w.AttackStyle);
             hitsDone++;
+            Fx.Play(lockType == DoorLock.Steel ? SoundId.MetalDoorPry : SoundId.DoorHit, transform.position);
+            Fx.Spawn(lockType == DoorLock.Steel ? EffectId.Sparks : EffectId.Dust, transform.position + Vector3.up * 1f, -transform.forward);
+            Fx.Shake(0.12f, 0.12f);
 
             string reason = lockType == DoorLock.Steel ? "철문 비틀기 소음 판정" : "문고리 타격 소음 판정";
             var r = DiceSystem.Roll(reason,
@@ -148,6 +156,7 @@ namespace ZombieDice
 
         private void Unlock(string message)
         {
+            Fx.Play(SoundId.DoorBreak, transform.position);
             lockType = DoorLock.None;
             isOpen = true;
             GameEvents.Message(message);
@@ -171,5 +180,25 @@ namespace ZombieDice
             var h = hinge != null ? hinge : transform;
             Gizmos.DrawWireSphere(h.position + Vector3.up * 1.1f, 0.12f);
         }
+
+        #region 저장
+
+        [System.Serializable]
+        private class State { public int lockType; public bool open; public int hits; }
+
+        public string SaveKey => SaveId.KeyFor(this);
+        public string CaptureState() => JsonUtility.ToJson(new State { lockType = (int)lockType, open = isOpen, hits = hitsDone });
+
+        public void RestoreState(string json)
+        {
+            var s = JsonUtility.FromJson<State>(json);
+            lockType = (DoorLock)s.lockType;
+            isOpen = s.open;
+            hitsDone = s.hits;
+            currentAngle = isOpen ? openAngle : 0f;
+            if (hinge != null) hinge.localRotation = Quaternion.Euler(0f, currentAngle, 0f);
+        }
+
+        #endregion
     }
 }

@@ -17,6 +17,8 @@ MonoBehaviour:
     \uD55C \uBC1C\uC529 \uC7A5\uC804"
   category: 2
   worldColor: {r: 0.15, g: 0.15, b: 0.15, a: 1}
+  icon: {fileID: 21300000, guid: 5d733dad879fb5d42a3ff434c03ab825, type: 3}
+  worldModel: {fileID: 0}
   scoreValue: 12
   weight: 3.6
   volume: 3.5
@@ -37,6 +39,12 @@ MonoBehaviour:
   noiseRadius: 55
   staminaCost: 0
   useSound: {fileID: 0}
+  model: 0
+  viewModelPrefab: {fileID: 0}
+  viewModelOffset: {x: 0, y: 0, z: 0}
+  viewModelEuler: {x: 0, y: 0, z: 0}
+  viewModelScale: 1
+  recoilKick: 6
   attackStyle: 2
   isSharp: 0
   doorBreakPower: 0

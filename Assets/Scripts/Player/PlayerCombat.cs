@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 
@@ -44,6 +45,15 @@ namespace ZombieDice
 
         public bool IsReloading { get; private set; }
         public WeaponData Weapon => inventory.EquippedWeapon;
+        public float ReloadDuration { get; private set; }
+
+        // 1인칭 모델 / 카메라 연출용 이벤트 (ViewModelController, CameraFx 가 구독)
+        public event Action<AttackStyle> Swung;
+        public event Action<WeaponData> Fired;
+        public event Action<WeaponData> ReloadStarted;
+        public event Action ReloadRoundLoaded;
+        public event Action ReloadFinished;
+        public event Action Thrown;
 
         private void Awake()
         {
@@ -139,6 +149,13 @@ namespace ZombieDice
                 else
                 {
                     var hitbox = hit.collider.GetComponent<Hitbox>();
+                    if (hitbox == null && style != AttackStyle.Push)
+                    {
+                        // 벽, 가구 등
+                        Fx.Play(SoundId.HitWall, hit.point, 0.8f);
+                        Fx.Spawn(EffectId.Dust, hit.point, hit.normal);
+                        Fx.Shake(0.08f, 0.1f);
+                    }
                     if (hitbox != null)
                     {
                         hitbox.ReceiveHit(new HitInfo
@@ -156,6 +173,7 @@ namespace ZombieDice
 
             if (noise > 0f) NoiseSystem.Emit(transform.position, noise);
             PlayUseSound();
+            Fx.Play2D(style == AttackStyle.Push ? SoundId.Push : SoundId.Swing, 0.7f);
             PlaySwing(style);
         }
 
@@ -169,6 +187,7 @@ namespace ZombieDice
 
         public void PlaySwing(AttackStyle style)
         {
+            Swung?.Invoke(style);
             if (viewModel == null) return;
             if (swingRoutine != null) StopCoroutine(swingRoutine);
             swingRoutine = StartCoroutine(SwingRoutine(style));
@@ -226,6 +245,7 @@ namespace ZombieDice
             int loaded = inventory.GetLoadedAmmo(w);
             if (loaded <= 0)
             {
+                Fx.Play2D(SoundId.DryFire);
                 GameEvents.Message("탄이 없다");
                 StartReload();
                 return;
@@ -239,10 +259,15 @@ namespace ZombieDice
 
             for (int i = 0; i < w.PelletCount; i++)
             {
-                Vector3 dir = cam.rotation * Quaternion.Euler(Random.Range(-spread, spread), Random.Range(-spread, spread), 0f) * Vector3.forward;
+                Vector3 dir = cam.rotation * Quaternion.Euler(UnityEngine.Random.Range(-spread, spread), UnityEngine.Random.Range(-spread, spread), 0f) * Vector3.forward;
                 if (!Physics.Raycast(cam.position, dir, out var hit, w.Reach, hitMask, QueryTriggerInteraction.Ignore)) continue;
 
                 var hitbox = hit.collider.GetComponent<Hitbox>();
+                if (hitbox == null)
+                {
+                    Fx.Spawn(EffectId.Impact, hit.point, hit.normal);
+                    if (i == 0) Fx.Play(SoundId.HitWall, hit.point, 0.4f);
+                }
                 if (hitbox != null)
                 {
                     hitbox.ReceiveHit(new HitInfo
@@ -260,7 +285,28 @@ namespace ZombieDice
             NoiseSystem.Emit(transform.position, w.NoiseRadius); // 총소리 -> 좀비가 몰려온다
             ctx.Conditions.RegisterShot();
             PlayUseSound();
+            Fx.Play2D(GunSound(w));
+            Fx.Shake(0.05f + w.RecoilKick * 0.03f, 0.1f);
+            Fired?.Invoke(w);
+            if (WeaponModelFactory.Resolve(w) == WeaponModel.Shotgun) StartCoroutine(PumpRoutine());
             StartCoroutine(RecoilRoutine());
+        }
+
+        private static SoundId GunSound(WeaponData w)
+        {
+            switch (WeaponModelFactory.Resolve(w))
+            {
+                case WeaponModel.Shotgun: return SoundId.ShotShotgun;
+                case WeaponModel.Rifle: return SoundId.ShotRifle;
+                case WeaponModel.Smg: return SoundId.ShotSmg;
+                default: return SoundId.ShotRevolver;
+            }
+        }
+
+        private IEnumerator PumpRoutine()
+        {
+            yield return new WaitForSeconds(0.35f);
+            Fx.Play2D(SoundId.ShotgunPump, 0.8f);
         }
 
         private IEnumerator RecoilRoutine()
@@ -288,6 +334,9 @@ namespace ZombieDice
 
             IsReloading = true;
             float t = w.ReloadTime * ReloadTimeScale;
+            ReloadDuration = t;
+            ReloadStarted?.Invoke(w);
+            Fx.Play2D(w.ReloadStyle == ReloadStyle.SingleRound ? SoundId.ReloadShell : SoundId.ReloadMag, 0.8f);
             reloadEndTime = Time.time + t;
             nextRoundTime = Time.time + t;
             GameEvents.Message(w.ReloadStyle == ReloadStyle.SingleRound ? "한 발씩 장전 중... (공격하면 중단)" : "재장전 중...");
@@ -306,17 +355,28 @@ namespace ZombieDice
             {
                 if (Time.time < nextRoundTime) return;
                 int loaded = inventory.GetLoadedAmmo(w);
-                if (inventory.ConsumeReserveAmmo(w.UsesAmmo, 1) > 0) inventory.SetLoadedAmmo(w, loaded + 1);
+                if (inventory.ConsumeReserveAmmo(w.UsesAmmo, 1) > 0)
+                {
+                    inventory.SetLoadedAmmo(w, loaded + 1);
+                    ReloadRoundLoaded?.Invoke();
+                    Fx.Play2D(SoundId.ReloadShell, 0.7f);
+                }
 
                 bool full = inventory.GetLoadedAmmo(w) >= w.MagazineSize;
                 bool empty = inventory.GetReserveAmmo(w.UsesAmmo) <= 0;
-                if (full || empty) IsReloading = false;
+                if (full || empty)
+                {
+                    IsReloading = false;
+                    ReloadFinished?.Invoke();
+                    if (WeaponModelFactory.Resolve(w) == WeaponModel.Shotgun) Fx.Play2D(SoundId.ShotgunPump, 0.8f);
+                }
                 else nextRoundTime = Time.time + w.ReloadTime * ReloadTimeScale;
                 return;
             }
 
             if (Time.time < reloadEndTime) return;
             IsReloading = false;
+            ReloadFinished?.Invoke();
             int current = inventory.GetLoadedAmmo(w);
             int got = inventory.ConsumeReserveAmmo(w.UsesAmmo, w.MagazineSize - current);
             inventory.SetLoadedAmmo(w, current + got);
@@ -339,7 +399,8 @@ namespace ZombieDice
                 rb.AddForce(cam.forward * w.ThrowForce + Vector3.up * 2f, ForceMode.VelocityChange);
 
             inventory.Remove(w, 1);
-            PlaySwing(AttackStyle.Swing);
+            Fx.Play2D(SoundId.Swing, 0.6f);
+            Thrown?.Invoke();
         }
 
         #endregion

@@ -8,7 +8,7 @@ namespace ZombieDice
     /// 예: 연구소 입구 -> VaccineQuest.RevealSearchSpots, 경찰서 입구 -> 안내 메시지
     /// </summary>
     [RequireComponent(typeof(Collider))]
-    public class TriggerZone : MonoBehaviour
+    public class TriggerZone : MonoBehaviour, ISaveable
     {
         [SerializeField] private bool triggerOnce = true;
         [SerializeField, TextArea] private string enterMessage;
@@ -40,5 +40,20 @@ namespace ZombieDice
             Gizmos.DrawCube(box.center, box.size);
             Gizmos.matrix = Matrix4x4.identity;
         }
+
+        #region 저장
+
+        [System.Serializable]
+        private class State { public bool value; }
+
+        public string SaveKey => SaveId.KeyFor(this);
+        public string CaptureState() => JsonUtility.ToJson(new State { value = triggered });
+
+        public void RestoreState(string json)
+        {
+            triggered = JsonUtility.FromJson<State>(json).value;
+        }
+
+        #endregion
     }
 }

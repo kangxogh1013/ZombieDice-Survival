@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace ZombieDice
 {
@@ -14,6 +15,9 @@ namespace ZombieDice
         [SerializeField] private CanvasGroup panel;
         [SerializeField] private TMP_Text faceText;
         [SerializeField] private TMP_Text resultText;
+        [Tooltip("주사위 눈 이미지 (1~6 순서). 있으면 숫자 대신 그림으로 표시")]
+        [SerializeField] private Image faceImage;
+        [SerializeField] private Sprite[] faceSprites = new Sprite[6];
         [SerializeField, Range(0.1f, 2f)] private float rollAnimTime = 0.6f;
         [SerializeField, Range(0.3f, 5f)] private float showTime = 1.8f;
         [SerializeField] private Color successColor = new Color(0.4f, 1f, 0.45f);
@@ -52,14 +56,28 @@ namespace ZombieDice
                 // 굴러가는 연출
                 resultText.text = r.reason;
                 resultText.color = Color.white;
-                float end = Time.unscaledTime + rollAnimTime;
+                float start = Time.unscaledTime;
+                float end = start + rollAnimTime;
                 while (Time.unscaledTime < end)
                 {
-                    faceText.text = Random.Range(1, 7).ToString();
-                    yield return WaitUnscaled(0.05f);
+                    SetFace(Random.Range(1, 7));
+                    // 굴러가며 회전, 점점 느려짐
+                    float k = (Time.unscaledTime - start) / rollAnimTime;
+                    if (faceImage != null)
+                    {
+                        faceImage.rectTransform.localRotation = Quaternion.Euler(0f, 0f, (1f - k) * 720f * k);
+                        faceImage.rectTransform.localScale = Vector3.one * (1f + 0.15f * Mathf.Sin(k * 20f) * (1f - k));
+                    }
+                    yield return WaitUnscaled(0.05f + 0.05f * k);
                 }
 
-                faceText.text = r.roll.ToString();
+                SetFace(r.roll);
+                if (faceImage != null)
+                {
+                    faceImage.rectTransform.localRotation = Quaternion.identity;
+                    faceImage.rectTransform.localScale = Vector3.one * 1.2f;
+                }
+                if (!r.isValueRoll) Fx.Play2D(r.success ? SoundId.DiceSuccess : SoundId.DiceFail, 0.7f);
                 resultText.text = Describe(r);
                 resultText.color = r.isValueRoll ? valueColor : r.success ? successColor : failColor;
 
@@ -68,6 +86,14 @@ namespace ZombieDice
 
             panel.alpha = 0f;
             routine = null;
+        }
+
+        private void SetFace(int value)
+        {
+            bool useImage = faceImage != null && faceSprites != null && faceSprites.Length >= 6 && faceSprites[value - 1] != null;
+            if (useImage) faceImage.sprite = faceSprites[value - 1];
+            if (faceImage != null) faceImage.enabled = useImage;
+            faceText.text = useImage ? string.Empty : value.ToString();
         }
 
         private static string Describe(DiceResult r)

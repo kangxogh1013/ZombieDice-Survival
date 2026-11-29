@@ -17,6 +17,8 @@ namespace ZombieDice
 
         private void Start()
         {
+            // 불러오기 중이면 저장된 바닥 아이템을 쓰므로 새로 만들지 않는다
+            if (SaveSystem.HasPendingLoad) return;
             if (table == null || pickupPrefab == null || Random.value > spawnChance) return;
 
             Buffer.Clear();

@@ -32,13 +32,15 @@ namespace ZombieDice
 
         private IEnumerator Start()
         {
-            if (player == null) yield break;
+            if (player == null || SaveSystem.HasPendingLoad) yield break;
             yield return null;
 
             // 캐릭터 생성이 끝날 때까지 대기
             while (characterCreation != null && !characterCreation.IsDone) yield return null;
 
             if (lockMovement) player.Motor.InputLocked = true;
+            Fx.Play2D(SoundId.NewsJingle, 0.7f);
+            Fx.Play2D(SoundId.TvStatic, 0.25f);
 
             bool skipped = false;
             for (int i = 0; i < lines.Count && !skipped; i++)
@@ -46,6 +48,7 @@ namespace ZombieDice
                 var line = lines[i];
                 GameEvents.RaiseSubtitle(line.text + "\n<size=60%>[Enter] 건너뛰기</size>");
                 if (audioSource != null && line.clip != null) audioSource.PlayOneShot(line.clip);
+                else if (i > 0) Fx.Play2D(SoundId.RadioStatic, 0.15f);
 
                 float end = Time.time + line.duration;
                 while (Time.time < end)
@@ -68,6 +71,10 @@ namespace ZombieDice
             player.Motor.InputLocked = false;
             if (!skipped) GameEvents.Message("뉴스 내용을 수첩에 적어 두었다 [J]");
 
+            // 바깥에서 비명과 사이렌 -> 공포
+            Fx.Play2D(SoundId.DistantScream, 0.9f);
+            Fx.Play2D(SoundId.Siren, 0.6f);
+            Fx.Shake(0.3f, 0.5f);
             player.Conditions.TriggerFear("갑작스러운 아비규환");
             GameEvents.RaiseObjective(objectiveAfterIntro);
         }

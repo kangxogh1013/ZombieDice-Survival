@@ -72,7 +72,7 @@ namespace ZombieDice
             if (IsOver) return;
             ElapsedTime += Time.deltaTime; // 선택지 패널로 timeScale=0 이면 시간도 멈춘다
 
-            int level = Mathf.Min(maxThreatLevel, Mathf.FloorToInt(ElapsedTime / threatInterval));
+            int level = Mathf.Min(maxThreatLevel, Mathf.FloorToInt(ElapsedTime / (threatInterval * Difficulty.ThreatInterval)));
             if (level == ThreatLevel) return;
             ThreatLevel = level;
             GameEvents.RaiseThreatLevelChanged(level);
@@ -142,5 +142,31 @@ namespace ZombieDice
 
         [ContextMenu("디버그: 탈출 성공 처리")]
         private void DebugEscape() => EndGame(GameEndReason.Escaped);
+
+        #region 저장
+
+        public void Capture(SessionSave s)
+        {
+            s.elapsed = ElapsedTime;
+            s.zombieKills = ZombieKills;
+            s.humanKills = HumanKills;
+            s.itemsLooted = ItemsLooted;
+            s.killPoints = KillPoints;
+        }
+
+        public void Restore(SessionSave s)
+        {
+            if (s == null) return;
+            ElapsedTime = s.elapsed;
+            ZombieKills = s.zombieKills;
+            HumanKills = s.humanKills;
+            ItemsLooted = s.itemsLooted;
+            KillPoints = s.killPoints;
+            // 단계 메시지가 다시 뜨지 않도록 현재 단계로 맞춘다
+            ThreatLevel = Mathf.Min(maxThreatLevel, Mathf.FloorToInt(ElapsedTime / (threatInterval * Difficulty.ThreatInterval)));
+            GameEvents.RaiseThreatLevelChanged(ThreatLevel);
+        }
+
+        #endregion
     }
 }

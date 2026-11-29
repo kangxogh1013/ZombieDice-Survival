@@ -4,6 +4,8 @@ namespace ZombieDice
 {
     public enum EnemyKind { Zombie, Human }
     public enum EnemyBehavior { MeleeChaser, Leaper, Shooter }
+    // 절차적 모델이 손에 드는 소품
+    public enum HeldProp { None, Pipe, Knife, Pistol, Rifle, Bat }
 
     /// <summary>
     /// 적 1종의 수치. 프리팹은 하나만 쓰고 이 데이터로 종류를 구분한다.
@@ -22,6 +24,22 @@ namespace ZombieDice
         [SerializeField] private bool startsHostile = true;
         [Tooltip("처음 플레이어를 발견할 때 플레이어에게 공포 판정을 건다 (덩치 좀비 등)")]
         [SerializeField] private bool triggersFearOnSight;
+
+        [Header("외형 (절차적 모델)")]
+        [SerializeField] private Color skinColor = new Color(0.55f, 0.62f, 0.5f);
+        [SerializeField] private Color shirtColor = new Color(0.45f, 0.45f, 0.5f);
+        [SerializeField] private Color pantsColor = new Color(0.25f, 0.27f, 0.35f);
+        [Tooltip("몸통 굵기 배율 (덩치 좀비 1.35)")]
+        [SerializeField, Range(0.7f, 1.6f)] private float girth = 1f;
+        [Tooltip("구부정한 정도 0~1")]
+        [SerializeField, Range(0f, 1f)] private float hunch = 0.5f;
+        [SerializeField] private HeldProp heldProp = HeldProp.None;
+
+        [Header("모델 교체 슬롯 (에셋 스토어 모델)")]
+        [Tooltip("비우면 절차적 모델 사용. 넣으면 Visual 아래에 생성하고 Animator 파라미터 Speed(float), Attack(trigger), Hit(trigger), Down(bool), Dead(bool) 를 보낸다")]
+        [SerializeField] private GameObject modelPrefab;
+        [Tooltip("교체 모델 크기 보정")]
+        [SerializeField, Range(0.1f, 3f)] private float modelScale = 1f;
 
         [Header("체력")]
         [SerializeField, Min(1f)] private float maxHealth = 40f;
@@ -126,5 +144,13 @@ namespace ZombieDice
         public int MinThreatLevel => minThreatLevel;
         public float SpawnWeight => spawnWeight;
         public LootTable DropTable => dropTable;
+        public Color SkinColor => skinColor;
+        public Color ShirtColor => shirtColor;
+        public Color PantsColor => pantsColor;
+        public float Girth => girth;
+        public float Hunch => hunch;
+        public HeldProp HeldProp => heldProp;
+        public GameObject ModelPrefab => modelPrefab;
+        public float ModelScale => modelScale;
     }
 }

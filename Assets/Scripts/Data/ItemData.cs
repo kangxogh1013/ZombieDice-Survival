@@ -24,6 +24,10 @@ namespace ZombieDice
         [SerializeField] private ItemCategory category = ItemCategory.Misc;
         [Tooltip("월드에 떨어져 있을 때 큐브 색 (그레이박스용)")]
         [SerializeField] private Color worldColor = Color.white;
+        [Tooltip("인벤토리 아이콘")]
+        [SerializeField] private Sprite icon;
+        [Tooltip("바닥에 떨어졌을 때 보여줄 모델 (비우면 아이콘 판 + 색 상자)")]
+        [SerializeField] private GameObject worldModel;
         [Tooltip("탈출 시 등급 계산에 쓰이는 가치 (개당)")]
         [SerializeField, Min(0)] private int scoreValue = 1;
 
@@ -62,6 +66,8 @@ namespace ZombieDice
         public string Description => description;
         public ItemCategory Category => category;
         public Color WorldColor => worldColor;
+        public Sprite Icon => icon;
+        public GameObject WorldModel => worldModel;
         public int ScoreValue => scoreValue;
         public float Weight => weight;
         public float Volume => volume;

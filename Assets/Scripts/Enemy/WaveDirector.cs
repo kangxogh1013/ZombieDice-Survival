@@ -59,7 +59,7 @@ namespace ZombieDice
             }
 
             for (int i = 0; i < prewarmCount; i++) pool.Add(CreateInstance());
-            nextSpawnTime = Time.time + spawnInterval;
+            nextSpawnTime = Time.time + spawnInterval * Difficulty.SpawnInterval;
         }
 
         private void Update()
@@ -69,7 +69,7 @@ namespace ZombieDice
 
             if (Time.time >= nextSpawnTime)
             {
-                nextSpawnTime = Time.time + spawnInterval;
+                nextSpawnTime = Time.time + spawnInterval * Difficulty.SpawnInterval;
                 if (CountAlive() < MaxAlive) TrySpawn();
             }
 

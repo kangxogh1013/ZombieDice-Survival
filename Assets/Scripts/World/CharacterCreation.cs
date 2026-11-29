@@ -25,6 +25,8 @@ namespace ZombieDice
         }
 
         [SerializeField] private PlayerContext player;
+        [Tooltip("타이틀 화면이 끝날 때까지 대기")]
+        [SerializeField] private TitleMenuUI titleMenu;
         [SerializeField] private List<JobDefinition> jobs = new List<JobDefinition>();
 
         [Header("주사위 방식")]
@@ -42,11 +44,12 @@ namespace ZombieDice
         private IEnumerator Start()
         {
             yield return null; // UI 초기화 대기
-            if (player == null)
+            if (player == null || SaveSystem.HasPendingLoad)
             {
-                IsDone = true;
+                IsDone = true; // 불러오기: 저장된 스탯을 쓰므로 생략
                 yield break;
             }
+            while (titleMenu != null && !titleMenu.Started) yield return null;
 
             savedTimeScale = Time.timeScale;
             Time.timeScale = 0f; // 캐릭터 생성 동안 시간 정지

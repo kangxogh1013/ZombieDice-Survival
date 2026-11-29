@@ -11,7 +11,7 @@ namespace ZombieDice
     /// 3) 연구 수첩 획득 -> 필요한 재료 3종 확인
     /// 4) 작업대에서 제조 -> 백신 아이템 획득. 물렸을 때 쓰거나, 대피소에 가져가면 최고 등급
     /// </summary>
-    public class VaccineQuest : MonoBehaviour
+    public class VaccineQuest : MonoBehaviour, ISaveable
     {
         [SerializeField] private PlayerContext player;
         [SerializeField] private ItemData notebook;
@@ -110,5 +110,35 @@ namespace ZombieDice
             GameEvents.Message("백신 완성! 물렸을 때 쓰거나, 대피소에 가져가면 최고 등급");
             GameEvents.RaiseObjective("목표: 백신을 지키며 대피소 개방 시간에 맞춰 탈출");
         }
+
+        #region 저장 (지도 마커 공개 여부는 MapMarker 가 각자 저장)
+
+        [System.Serializable]
+        private class State
+        {
+            public List<string> hints = new List<string>();
+            public bool spotsRevealed, notebook, crafted;
+        }
+
+        public string SaveKey => SaveId.KeyFor(this);
+
+        public string CaptureState()
+        {
+            var s = new State { spotsRevealed = spotsRevealed, notebook = NotebookFound, crafted = VaccineCrafted };
+            s.hints.AddRange(hints);
+            return JsonUtility.ToJson(s);
+        }
+
+        public void RestoreState(string json)
+        {
+            var s = JsonUtility.FromJson<State>(json);
+            hints.Clear();
+            foreach (var h in s.hints) hints.Add(h);
+            spotsRevealed = s.spotsRevealed;
+            NotebookFound = s.notebook;
+            VaccineCrafted = s.crafted;
+        }
+
+        #endregion
     }
 }

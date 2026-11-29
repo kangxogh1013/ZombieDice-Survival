@@ -25,5 +25,15 @@ namespace ZombieDice
             if (announce) GameEvents.Message("수첩에 기록했다 [J]");
             return true;
         }
+
+        public void Restore(List<string> saved)
+        {
+            notes.Clear();
+            noteSet.Clear();
+            if (saved != null)
+                foreach (var n in saved)
+                    if (!string.IsNullOrEmpty(n) && noteSet.Add(n)) notes.Add(n);
+            Changed?.Invoke();
+        }
     }
 }

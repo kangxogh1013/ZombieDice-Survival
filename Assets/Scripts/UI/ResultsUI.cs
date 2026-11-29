@@ -2,6 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace ZombieDice
 {
@@ -13,21 +14,34 @@ namespace ZombieDice
         [SerializeField] private GameObject panel;
         [SerializeField] private TMP_Text titleText;
         [SerializeField] private TMP_Text bodyText;
+        [SerializeField] private Button retryButton;
+        [SerializeField] private Button titleButton;
+        [SerializeField] private Button loadButton;
+        [Tooltip("결과창이 뜨기까지 대기 (사망 화면 연출 시간, 실제 초)")]
+        [SerializeField, Range(0f, 5f)] private float showDelay = 1.5f;
 
         private bool shown;
 
         private void Awake()
         {
             if (panel != null) panel.SetActive(false);
+            if (retryButton != null) retryButton.onClick.AddListener(Retry);
+            if (titleButton != null) titleButton.onClick.AddListener(ToTitle);
+            if (loadButton != null) loadButton.onClick.AddListener(() => SaveSystem.LoadAndReload());
         }
 
         private void OnEnable() => GameEvents.GameEnded += Show;
         private void OnDisable() => GameEvents.GameEnded -= Show;
 
-        private void Show(GameResult r)
+        private void Show(GameResult r) => StartCoroutine(ShowRoutine(r));
+
+        private System.Collections.IEnumerator ShowRoutine(GameResult r)
         {
+            float end = Time.unscaledTime + showDelay;
+            while (Time.unscaledTime < end) yield return null;
             shown = true;
             panel.SetActive(true);
+            if (loadButton != null) loadButton.interactable = SaveSystem.HasSave;
 
             bool escaped = r.reason == GameEndReason.Escaped;
             titleText.text = escaped
@@ -60,11 +74,20 @@ namespace ZombieDice
         {
             if (!shown) return;
             var kb = Keyboard.current;
-            if (kb != null && kb.rKey.wasPressedThisFrame)
-            {
-                Time.timeScale = 1f;
-                SceneManager.LoadScene(SceneManager.GetActiveScene().name);
-            }
+            if (kb != null && kb.rKey.wasPressedThisFrame) Retry();
+        }
+
+        private static void Retry()
+        {
+            TitleMenuUI.SkipOnce = true; // 타이틀 없이 바로 캐릭터 생성
+            Time.timeScale = 1f;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
+
+        private static void ToTitle()
+        {
+            Time.timeScale = 1f;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
     }
 }

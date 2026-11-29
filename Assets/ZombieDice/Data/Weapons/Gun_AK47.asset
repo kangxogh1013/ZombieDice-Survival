@@ -17,6 +17,8 @@ MonoBehaviour:
     \uADFC\uC721\uD1B5 \uC8FC\uC758"
   category: 2
   worldColor: {r: 0.15, g: 0.15, b: 0.15, a: 1}
+  icon: {fileID: 21300000, guid: 09a70223c98484e49b774f1df7842fd6, type: 3}
+  worldModel: {fileID: 0}
   scoreValue: 15
   weight: 3.9
   volume: 4
@@ -31,12 +33,18 @@ MonoBehaviour:
   bagCapacity: 0
   toolType: 0
   weaponType: 1
-  damage: 34
+  damage: 42
   range: 80
   cooldown: 0.1
   noiseRadius: 60
   staminaCost: 0
   useSound: {fileID: 0}
+  model: 0
+  viewModelPrefab: {fileID: 0}
+  viewModelOffset: {x: 0, y: 0, z: 0}
+  viewModelEuler: {x: 0, y: 0, z: 0}
+  viewModelScale: 1
+  recoilKick: 1.6
   attackStyle: 2
   isSharp: 0
   doorBreakPower: 0

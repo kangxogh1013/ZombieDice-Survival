@@ -16,6 +16,8 @@ MonoBehaviour:
   description: "AK-47\uC6A9"
   category: 4
   worldColor: {r: 0.8, g: 0.65, b: 0.2, a: 1}
+  icon: {fileID: 21300000, guid: 9640e929f92f31745bfeae5dfb31aab3, type: 3}
+  worldModel: {fileID: 0}
   scoreValue: 0
   weight: 0.016
   volume: 0.025
